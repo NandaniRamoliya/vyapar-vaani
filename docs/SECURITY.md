@@ -21,6 +21,14 @@ customers, khata, voice answers or recordings (`backend/tests/test_platform.py`)
 
 The admin console shows **counts** (customers, bills, udhar total, activity), not customer names or recordings.
 
+## Customer khata links
+
+- Each customer gets one read-only link: `…/#/k/<token>`, where the token is 128-bit random and unguessable.
+- The link shows only that customer's entries with that shop: no other customers, no phone numbers or internal ids.
+  It can't change anything (GET only).
+- The shop can replace a link (`?reset=true`), which makes the old one stop working. A paused shop's links stop working.
+- Tokens are stored in `platform.db` so the shop can resend the same link. Treat a link like a bill sent on WhatsApp.
+
 ## Voice signatures
 
 - The customer's recording is stored inside the shop's database with `audio_sha256 = SHA-256(audio)`.

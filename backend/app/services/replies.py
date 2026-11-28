@@ -115,9 +115,9 @@ T: dict[str, dict[str, list[str]]] = {
         "gu": ["હા, મેં {amt} ઉધાર લીધા છે"],
     },
     "ask_signature": {
-        "en": ["{first} ji, to confirm, please say: {phrase}."],
-        "hi": ["{first} जी, पक्का करने के लिए बोलिए: {phrase}।"],
-        "gu": ["{first} જી, પાકું કરવા માટે બોલો: {phrase}."],
+        "en": ["{first} ji, just for both our records, please say: {phrase}."],
+        "hi": ["{first} जी, हम दोनों के हिसाब के लिए बस इतना बोल दीजिए: {phrase}।"],
+        "gu": ["{first} જી, આપણા બંનેના હિસાબ માટે બસ આટલું બોલી દો: {phrase}."],
     },
     "signature_saved": {
         "en": ["Thank you {first} ji. Your voice is saved safely in the khata.",
@@ -186,6 +186,7 @@ T: dict[str, dict[str, list[str]]] = {
     # ------------------------------------------------------------------ reminders
     "rem_title_payment": {"en": ["Collect payment from {name}"], "hi": ["{name} से पैसे लेने हैं"], "gu": ["{name} પાસેથી પૈસા લેવાના છે"]},
     "rem_title_call": {"en": ["Call {name}"], "hi": ["{name} को फ़ोन करना है"], "gu": ["{name} ને ફોન કરવાનો છે"]},
+    "rem_title_general": {"en": ["Your reminder"], "hi": ["आपका रिमाइंडर"], "gu": ["તમારું રિમાઇન્ડર"]},
     "rem_balance": {"en": [" ({bal} pending)"], "hi": [" ({bal} बाकी)"], "gu": [" ({bal} બાકી)"]},
     "confirm_reminder": {
         "en": ["I'll remind you {when}: {title}. Okay?", "Reminder {when}: {title}. Shall I set it?"],
@@ -196,6 +197,22 @@ T: dict[str, dict[str, list[str]]] = {
         "en": ["Done. I'll remind you {when}.", "Reminder set for {when}."],
         "hi": ["हो गया। मैं {when} याद दिला दूँगी।"],
         "gu": ["થઈ ગયું. હું {when} યાદ અપાવી દઈશ."],
+    },
+    # ------------------------------------------------------------------ collecting money
+    "send_ready": {
+        "en": ["Reminder for {name} is ready: {bal} pending. Tap Send to share it on WhatsApp, with a link to pay."],
+        "hi": ["{name} के लिए याद-संदेश तैयार है: {bal} बाकी। WhatsApp पर भेजने के लिए भेजें दबाइए, साथ में पेमेंट लिंक है।"],
+        "gu": ["{name} માટે યાદ-સંદેશ તૈયાર છે: {bal} બાકી. WhatsApp પર મોકલવા મોકલો દબાવો, સાથે પેમેન્ટ લિંક છે."],
+    },
+    "nothing_due": {
+        "en": ["{name} has nothing pending, so no reminder is needed."],
+        "hi": ["{name} का कुछ बाकी नहीं है, याद दिलाने की ज़रूरत नहीं।"],
+        "gu": ["{name} ના કંઈ બાકી નથી, યાદ અપાવવાની જરૂર નથી."],
+    },
+    "collect_all": {
+        "en": ["{n} people owe you {total}. Tap “Remind everyone” and I'll line up a polite WhatsApp reminder for each, with a link to pay."],
+        "hi": ["{n} लोगों का कुल {total} बाकी है। “सबको याद दिलाएँ” दबाइए, हर एक के लिए विनम्र WhatsApp संदेश तैयार है, पेमेंट लिंक के साथ।"],
+        "gu": ["{n} લોકોના કુલ {total} બાકી છે. “બધાને યાદ અપાવો” દબાવો, દરેક માટે નમ્ર WhatsApp સંદેશ તૈયાર છે, પેમેન્ટ લિંક સાથે."],
     },
     # ------------------------------------------------------------------ small talk
     "greet": {

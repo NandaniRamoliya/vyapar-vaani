@@ -96,6 +96,8 @@ export const LANGS: Record<LanguageCode, LangPack> = {
     chips: [
       { label: 'Rahul ko 5000 udhar', text: 'Rahul ko 5000 udhar likho' },
       { label: 'Rahul paid 3000', text: 'Rahul paid 3000' },
+      { label: 'Remind everyone', text: 'Remind everyone' },
+      { label: 'Rahul ko reminder', text: 'Rahul ko reminder bhejo' },
       { label: 'Who owes me?', text: 'Who owes me money?' },
       { label: 'Aaj ka hisaab', text: 'Aaj ka hisaab' },
       { label: 'Play Rahul’s proof', text: 'Rahul ka saboot sunao' },
@@ -151,6 +153,8 @@ export const LANGS: Record<LanguageCode, LangPack> = {
     chips: [
       { label: 'राहुल को 5000 उधार', text: 'राहुल को 5000 उधार लिखो' },
       { label: 'राहुल ने 3000 दिए', text: 'राहुल ने 3000 दिए' },
+      { label: 'सबको याद दिलाओ', text: 'सबको याद दिलाओ' },
+      { label: 'राहुल को रिमाइंडर', text: 'राहुल को रिमाइंडर भेजो' },
       { label: 'किसका कितना बाकी?', text: 'किसका कितना बाकी है?' },
       { label: 'आज का हिसाब', text: 'आज का हिसाब' },
       { label: 'राहुल का सबूत', text: 'राहुल का सबूत सुनाओ' },
@@ -205,6 +209,8 @@ export const LANGS: Record<LanguageCode, LangPack> = {
     chips: [
       { label: 'રાહુલને 5000 ઉધાર', text: 'રાહુલને 5000 ઉધાર લખો' },
       { label: 'રાહુલે 3000 આપ્યા', text: 'રાહુલે 3000 જમા કર્યા' },
+      { label: 'બધાને યાદ અપાવો', text: 'બધાને યાદ અપાવો' },
+      { label: 'રાહુલને રિમાઇન્ડર', text: 'રાહુલને રિમાઇન્ડર મોકલો' },
       { label: 'કોના કેટલા બાકી?', text: 'કોના કેટલા બાકી છે?' },
       { label: 'આજનો હિસાબ', text: 'આજનો હિસાબ' },
       { label: 'રાહુલનો પુરાવો', text: 'રાહુલનો પુરાવો સંભળાવો' },

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.0 (Vaani collects your udhar)
+- Reframed around the real problem: collecting udhar. The home screen opens on "To collect ₹X from N customers".
+- **Remind everyone:** polite WhatsApp reminders in the shop's language with the amount and the customer's khata link; "last reminded" tracking.
+- **Customer's own khata page** (`#/k/<token>`, no login): entries, balance, **Pay by UPI** button (UPI deep link), voice-confirmed entries marked.
+- **Shop settings:** UPI ID; voice proof Always / Only above ₹X (default ₹1,000) / Never; gentler wording when asking customers.
+- Voice: "Rahul ko reminder bhejo", "sabko yaad dilao"; "yaad dilana" fix; cleaner reminder titles.
+- **Separate logins:** shop login at `/`, admin console login at `/#/admin`; login follows the phone's language.
+
 ## 2.0.0 (multi-shop platform)
 - **Accounts:** logins for shopkeepers and a platform admin; PBKDF2-hashed passwords, token sessions, lockout after wrong passwords.
 - **Data isolation:** one SQLite database per shop; the shop is chosen only from the login.

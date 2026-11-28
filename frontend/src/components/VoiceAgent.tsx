@@ -28,6 +28,7 @@ import { api } from '../services/api';
 import { classifyConfirmation } from '../utils/confirmWords';
 import { LANGS, LANG_ORDER, getAutoLanguage } from '../utils/lang';
 import { t } from '../utils/i18n';
+import { reminderMessage, sendReminder } from '../services/collect';
 import { askNotificationPermission } from '../utils/speech';
 import { playSoundboxChime } from '../utils/soundboxChime';
 import { playDoneTone, playListenTone, playRecordTone } from '../utils/sounds';
@@ -37,7 +38,6 @@ import {
   formatINR,
   openWhatsApp,
   paymentReceiptMessage,
-  paymentReminderMessage,
   shareVoiceProof,
 } from '../utils/whatsapp';
 
@@ -46,11 +46,13 @@ interface Props {
   onLanguageChange: (lang: LanguageCode) => void;
   onRefreshData?: () => void;
   onOpenKhata?: () => void;
+  onOpenCollect?: () => void;
 }
 
 type SigStatus = 'ask' | 'recording' | 'saving' | 'done' | 'skipped' | 'error';
 
 interface KhataInfo {
+  customer_id?: string;
   customer_name: string;
   phone?: string;
   balance: number;
@@ -64,7 +66,7 @@ interface Msg {
   id: string;
   from: 'me' | 'vaani';
   text: string;
-  kind?: 'confirm' | 'receipt' | 'khata' | 'dues' | 'hisaab' | 'proof' | 'signature' | 'alerts' | 'note';
+  kind?: 'confirm' | 'receipt' | 'khata' | 'dues' | 'hisaab' | 'proof' | 'signature' | 'alerts' | 'note' | 'send' | 'collect';
   pending?: VoiceProcessResult;
   khata?: KhataInfo;
   receipt?: Record<string, any>;
@@ -110,7 +112,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let msgSeq = 0;
 const newId = () => `m${Date.now()}_${msgSeq++}`;
 
-export const VoiceAgent: React.FC<Props> = ({ language, onLanguageChange, onRefreshData, onOpenKhata }) => {
+export const VoiceAgent: React.FC<Props> = ({ language, onLanguageChange, onRefreshData, onOpenKhata, onOpenCollect }) => {
   const L = LANGS[language];
   // Conversation survives reloads: the last messages, Vaani's memory and which cards were answered
   const saved = useState(() => loadChat())[0];
@@ -286,6 +288,7 @@ export const VoiceAgent: React.FC<Props> = ({ language, onLanguageChange, onRefr
         text: spoken,
         kind: 'khata',
         khata: {
+          customer_id: d.customer_id,
           customer_name: d.customer_name || '',
           phone: d.phone,
           balance: d.balance,
@@ -296,6 +299,10 @@ export const VoiceAgent: React.FC<Props> = ({ language, onLanguageChange, onRefr
     } else if (res.intent === 'play_proof' && d.found && d.proofs?.length) {
       const id = push({ from: 'vaani', text: spoken, kind: 'proof', proofs: d.proofs, khata: { customer_name: d.customer_name || '', phone: d.phone, balance: d.balance } });
       afterSpeak = () => proofRefs.current[`${id}_0`]?.play();
+    } else if (res.intent === 'send_reminder' && d.found && d.balance > 0) {
+      push({ from: 'vaani', text: spoken, kind: 'send', khata: { customer_id: d.customer_id, customer_name: d.customer_name || '', phone: d.phone, balance: d.balance } });
+    } else if (res.intent === 'collect_all' && d.collect?.count > 0) {
+      push({ from: 'vaani', text: spoken, kind: 'collect', hisaab: d.collect });
     } else if (res.intent === 'list_dues' && d.khata_summary) {
       push({ from: 'vaani', text: spoken, kind: 'dues', dues: d.khata_summary });
     } else if (res.intent === 'show_business_summary' && d.stats) {
@@ -382,7 +389,7 @@ export const VoiceAgent: React.FC<Props> = ({ language, onLanguageChange, onRefr
           from: 'vaani',
           text: out.spoken_response,
           kind: 'khata',
-          khata: { customer_name: r.customer_name, phone: r.phone, balance: r.balance, entry_type: r.entry_type, amount: r.amount },
+          khata: { customer_id: r.customer_id, customer_name: r.customer_name, phone: r.phone, balance: r.balance, entry_type: r.entry_type, amount: r.amount },
         });
       } else {
         push({ from: 'vaani', text: out.spoken_response });
@@ -693,7 +700,7 @@ export const VoiceAgent: React.FC<Props> = ({ language, onLanguageChange, onRefr
                   <MessageCircle className="w-4 h-4" /> {L.ui.sendReceipt}
                 </button>
               ) : k.balance > 0 ? (
-                <button onClick={() => openWhatsApp(k.phone, paymentReminderMessage(k.customer_name, k.balance, language))} className="h-11 rounded-2xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                <button onClick={() => sendReminder({ customerId: k.customer_id, name: k.customer_name, phone: k.phone, balance: k.balance }, language)} className="h-11 rounded-2xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
                   <MessageCircle className="w-4 h-4" /> {L.ui.sendReminder}
                 </button>
               ) : (
@@ -737,7 +744,7 @@ export const VoiceAgent: React.FC<Props> = ({ language, onLanguageChange, onRefr
                   <span className="font-bold text-slate-900 text-sm truncate">{a.customer_name}</span>
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="font-black text-rose-600 text-sm">{formatINR(a.balance)}</span>
-                    <button onClick={() => openWhatsApp(a.phone, paymentReminderMessage(a.customer_name, a.balance, language))} aria-label={`${L.ui.sendReminder} ${a.customer_name}`} className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center cursor-pointer">
+                    <button onClick={() => sendReminder({ customerId: a.customer_id, name: a.customer_name, phone: a.phone, balance: a.balance }, language)} aria-label={`${L.ui.sendReminder} ${a.customer_name}`} className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center cursor-pointer">
                       <MessageCircle className="w-4 h-4" />
                     </button>
                   </div>
@@ -772,7 +779,7 @@ export const VoiceAgent: React.FC<Props> = ({ language, onLanguageChange, onRefr
                 {h.chase.map((c: any) => (
                   <div key={c.customer_name} className="flex items-center justify-between py-1.5 text-sm">
                     <span className="font-semibold text-slate-800">{c.customer_name}</span>
-                    <button onClick={() => openWhatsApp(c.phone, paymentReminderMessage(c.customer_name, c.balance, language))} className="flex items-center gap-1 text-rose-600 font-black cursor-pointer">
+                    <button onClick={() => sendReminder({ customerId: c.customer_id, name: c.customer_name, phone: c.phone, balance: c.balance }, language)} className="flex items-center gap-1 text-rose-600 font-black cursor-pointer">
                       {formatINR(c.balance)} <MessageCircle className="w-4 h-4 text-emerald-600" />
                     </button>
                   </div>
@@ -782,6 +789,39 @@ export const VoiceAgent: React.FC<Props> = ({ language, onLanguageChange, onRefr
           </div>
         );
       }
+
+      case 'send': {
+        const k = m.khata!;
+        return (
+          <div className="mt-2 rounded-3xl border border-emerald-200 bg-white p-4 shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-black text-slate-900 truncate">{k.customer_name}</p>
+              <p className="text-xl font-black text-rose-600">{formatINR(k.balance)}</p>
+            </div>
+            <p className="mt-2 text-xs text-slate-500 whitespace-pre-line rounded-2xl bg-slate-50 p-3">{reminderMessage(k.customer_name, k.balance, language, k.customer_id)}</p>
+            <button
+              onClick={() => sendReminder({ customerId: k.customer_id, name: k.customer_name, phone: k.phone, balance: k.balance }, language)}
+              className="mt-3 w-full h-12 rounded-2xl bg-emerald-600 text-white font-bold flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <MessageCircle className="w-5 h-5" /> {t(language, 'col.send')} · WhatsApp
+            </button>
+          </div>
+        );
+      }
+
+      case 'collect':
+        return (
+          <div className="mt-2 rounded-3xl bg-gradient-to-br from-rose-600 to-orange-500 text-white p-4 shadow-sm">
+            <p className="text-sm text-rose-100">{t(language, 'col.toCollect')}</p>
+            <p className="text-3xl font-black">{formatINR(m.hisaab!.total_outstanding)}</p>
+            <p className="text-sm text-rose-100">{t(language, 'col.people', { n: m.hisaab!.count })}</p>
+            {onOpenCollect && (
+              <button onClick={onOpenCollect} className="mt-3 w-full h-12 rounded-2xl bg-white text-rose-700 font-black flex items-center justify-center gap-2 cursor-pointer">
+                <MessageCircle className="w-5 h-5" /> {t(language, 'col.remindAll')}
+              </button>
+            )}
+          </div>
+        );
 
       case 'alerts':
         return (

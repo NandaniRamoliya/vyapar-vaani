@@ -85,6 +85,28 @@ Recent conversation log.
 | DELETE | `/api/reminders/{id}` | |
 | GET | `/api/settings` | App info |
 
-## Public
+## Shop settings (shop token)
 
-`GET /api/health` → `{status: "healthy", ...}`
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/shop/profile` | `{upi_id, signature_mode, signature_min}` |
+| PUT | `/api/shop/profile` | Any of `upi_id` (validated, e.g. `shop@okaxis`), `signature_mode` (`always` \| `above` \| `never`), `signature_min` |
+
+## Collecting (shop token)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/khata/links/all` | `{customer_id: token}` for everyone who owes (the app puts the link in reminders) |
+| POST | `/api/khata/{customer_id}/link?reset=false` | Get (or with `reset=true`, replace) one customer's link token |
+| POST | `/api/khata/{customer_id}/reminded` | Record that a WhatsApp reminder was sent; shown as `last_reminded_at` in `/api/khata` |
+
+Voice intents `send_reminder` ("Rahul ko reminder bhejo") and `collect_all` ("sabko yaad dilao").
+
+## Public (no login)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/public/khata/{token}` | The customer's own read-only khata: shop name/city/phone/UPI ID, balance, entries (with `voice_signed`). 404 for unknown tokens or paused shops |
+| GET | `/api/health` | `{status: "healthy", ...}` |
+
+The web app shows the customer's khata at `<site>/#/k/<token>`.

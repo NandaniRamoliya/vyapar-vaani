@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { Languages, BellRing, ShieldCheck, ShieldAlert, Lock, Smartphone, Trash2, Check, LogOut, KeyRound, UserRound } from 'lucide-react';
-import { ChainCheck, LanguageCode } from '../types';
+import React, { useEffect, useState } from 'react';
+import { Languages, BellRing, ShieldCheck, ShieldAlert, Lock, Smartphone, Trash2, Check, LogOut, KeyRound, UserRound, Wallet } from 'lucide-react';
+import { ChainCheck, LanguageCode, ShopProfile } from '../types';
 import { api } from '../services/api';
 import { LANGS, LANG_ORDER, getAutoLanguage, setAutoLanguage } from '../utils/lang';
 import { changePassword, getSession, logout } from '../services/auth';
@@ -22,10 +22,72 @@ export const SettingsTab: React.FC<Props> = ({ language, onLanguageChange }) => 
   const [pw, setPw] = useState({ old: '', next: '' });
   const [pwMsg, setPwMsg] = useState<string | null>(null);
   const session = getSession();
+  const [prof, setProf] = useState<ShopProfile | null>(null);
+  const [profMsg, setProfMsg] = useState<string | null>(null);
+  useEffect(() => {
+    api.getShopProfile().then(setProf).catch(() => {});
+  }, []);
+  const saveProf = async (p: Partial<ShopProfile>) => {
+    setProfMsg(null);
+    try {
+      setProf(await api.saveShopProfile(p));
+      setProfMsg(tr('set.saved'));
+    } catch (e: any) {
+      setProfMsg(e.message);
+    }
+  };
 
   const card = 'bg-white rounded-3xl border border-slate-200 p-5 shadow-xs';
   return (
     <div className="max-w-2xl mx-auto space-y-4">
+      {prof && (
+        <section className={card}>
+          <h3 className="font-black text-slate-900 flex items-center gap-2"><Wallet className="w-5 h-5 text-emerald-600" /> {tr('set.getPaid')}</h3>
+          <form
+            className="mt-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              saveProf({ upi_id: prof.upi_id });
+            }}
+          >
+            <label htmlFor="upi" className="text-sm font-semibold text-slate-700">{tr('set.upi')}</label>
+            <div className="mt-1 flex gap-2">
+              <input id="upi" value={prof.upi_id} onChange={(e) => setProf({ ...prof, upi_id: e.target.value })} placeholder="shopname@okaxis" autoCapitalize="none" spellCheck={false} className="flex-1 min-w-0 h-11 px-3 rounded-xl border border-slate-300 text-base" />
+              <button className="h-11 px-4 rounded-xl bg-slate-900 text-white text-sm font-bold cursor-pointer">{tr('common.save')}</button>
+            </div>
+            <p className="mt-1 text-xs text-slate-500">{tr('set.upiHelp')}</p>
+          </form>
+
+          <p className="mt-5 text-sm font-semibold text-slate-700">{tr('set.proof')}</p>
+          <div className="mt-2 space-y-2">
+            {(['always', 'above', 'never'] as const).map((mode) => (
+              <label key={mode} className={`flex items-center gap-3 rounded-2xl border p-3 cursor-pointer ${prof.signature_mode === mode ? 'border-indigo-400 bg-indigo-50' : 'border-slate-200'}`}>
+                <input type="radio" name="proof" checked={prof.signature_mode === mode} onChange={() => saveProf({ signature_mode: mode })} className="w-5 h-5 accent-indigo-600" />
+                <span className="text-sm font-semibold text-slate-800 flex-1">
+                  {mode === 'always' ? tr('set.proofAlways') : mode === 'never' ? tr('set.proofNever') : tr('set.proofAbove')}
+                </span>
+                {mode === 'above' && (
+                  <span className="flex items-center gap-1 text-sm">
+                    ₹
+                    <input
+                      type="number"
+                      min={0}
+                      inputMode="numeric"
+                      value={prof.signature_min}
+                      onChange={(e) => setProf({ ...prof, signature_min: Number(e.target.value) })}
+                      onBlur={() => saveProf({ signature_mode: 'above', signature_min: prof.signature_min })}
+                      aria-label={tr('set.proofAbove')}
+                      className="w-24 h-9 px-2 rounded-lg border border-slate-300 text-base"
+                    />
+                  </span>
+                )}
+              </label>
+            ))}
+          </div>
+          {profMsg && <p className="mt-2 text-sm text-slate-600" role="status">{profMsg}</p>}
+        </section>
+      )}
+
       <section className={card}>
         <h3 className="font-black text-slate-900 flex items-center gap-2"><UserRound className="w-5 h-5 text-indigo-600" /> {tr('set.account')}</h3>
         <p className="mt-1 text-sm text-slate-600">

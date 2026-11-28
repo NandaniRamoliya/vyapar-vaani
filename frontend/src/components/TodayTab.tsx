@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ShoppingBag, Wallet, HandCoins, BookOpen, Phone, MessageCircle, Check, Mic, BellRing, ChevronRight } from 'lucide-react';
+import { ShoppingBag, Wallet, HandCoins, BookOpen, Phone, MessageCircle, Check, Mic, BellRing, ChevronRight, Send } from 'lucide-react';
 import { LanguageCode, TodaySummary } from '../types';
 import { api } from '../services/api';
 import { ago, useT, whenLabel } from '../utils/i18n';
-import { formatINR, openWhatsApp, paymentReminderMessage } from '../utils/whatsapp';
+import { formatINR } from '../utils/whatsapp';
+import { sendReminder } from '../services/collect';
 
 interface Props {
   language: LanguageCode;
@@ -11,10 +12,11 @@ interface Props {
   onOpenVoice: () => void;
   onSelectTab: (tab: string) => void;
   onRefresh?: () => void;
+  onOpenCollect: () => void;
 }
 
 /** The shop at a glance, in plain words. Built for shopkeepers, not accountants. */
-export const TodayTab: React.FC<Props> = ({ language, refreshKey, onOpenVoice, onSelectTab, onRefresh }) => {
+export const TodayTab: React.FC<Props> = ({ language, refreshKey, onOpenVoice, onSelectTab, onRefresh, onOpenCollect }) => {
   const tr = useT(language);
   const [data, setData] = useState<TodaySummary | null>(null);
 
@@ -41,7 +43,6 @@ export const TodayTab: React.FC<Props> = ({ language, refreshKey, onOpenVoice, o
     { label: tr('today.sold'), value: formatINR(data.sales_today), sub: tr('today.bills', { n: data.orders_today }), icon: ShoppingBag, tint: 'bg-indigo-50 text-indigo-600', cls: 'text-slate-900', tab: 'orders' },
     { label: tr('today.received'), value: formatINR(data.collected_today), sub: '', icon: Wallet, tint: 'bg-emerald-50 text-emerald-600', cls: 'text-emerald-600', tab: 'khata' },
     { label: tr('today.udhar'), value: formatINR(data.udhar_today), sub: '', icon: HandCoins, tint: 'bg-amber-50 text-amber-600', cls: 'text-amber-600', tab: 'khata' },
-    { label: tr('today.market'), value: formatINR(data.total_outstanding), sub: tr('today.people', { n: data.customers_with_dues }), icon: BookOpen, tint: 'bg-rose-50 text-rose-600', cls: 'text-rose-600', tab: 'khata' },
   ];
 
   const eventText = (e: TodaySummary['recent'][number]) =>
@@ -60,15 +61,33 @@ export const TodayTab: React.FC<Props> = ({ language, refreshKey, onOpenVoice, o
         </button>
       </div>
 
-      {/* Four plain numbers */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      {/* The money that matters most: what you still have to collect */}
+      <section className="rounded-3xl bg-gradient-to-br from-rose-600 via-rose-500 to-orange-500 text-white p-5 md:p-6 shadow-lg shadow-rose-500/20">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <button onClick={() => onSelectTab('khata')} className="text-left cursor-pointer">
+            <p className="text-sm font-semibold text-rose-100 flex items-center gap-1.5">
+              <BookOpen className="w-4 h-4" /> {tr('col.toCollect')}
+            </p>
+            <p className="text-4xl md:text-5xl font-black tracking-tight">{formatINR(data.total_outstanding)}</p>
+            <p className="text-sm text-rose-100">{tr('col.people', { n: data.customers_with_dues })}</p>
+          </button>
+          {data.customers_with_dues > 0 && (
+            <button onClick={onOpenCollect} className="h-12 px-5 rounded-2xl bg-white text-rose-700 font-black flex items-center justify-center gap-2 shadow-md cursor-pointer">
+              <Send className="w-5 h-5" /> {tr('col.remindAll')}
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* Today in plain numbers */}
+      <div className="grid grid-cols-3 gap-3">
         {tiles.map(({ label, value, sub, icon: Icon, tint, cls, tab }) => (
           <button key={label} onClick={() => onSelectTab(tab)} className="text-left bg-white rounded-3xl border border-slate-200 p-4 md:p-5 shadow-xs hover:border-indigo-300 cursor-pointer">
             <div className={`w-10 h-10 rounded-2xl flex items-center justify-center ${tint}`}>
               <Icon className="w-5 h-5" />
             </div>
-            <p className="mt-3 text-sm font-semibold text-slate-500 leading-tight">{label}</p>
-            <p className={`text-2xl md:text-3xl font-black tracking-tight ${cls}`}>{value}</p>
+            <p className="mt-3 text-xs sm:text-sm font-semibold text-slate-500 leading-tight">{label}</p>
+            <p className={`text-lg sm:text-2xl md:text-3xl font-black tracking-tight ${cls}`}>{value}</p>
             {sub && <p className="text-xs text-slate-500 mt-0.5">{sub}</p>}
           </button>
         ))}
@@ -135,7 +154,7 @@ export const TodayTab: React.FC<Props> = ({ language, refreshKey, onOpenVoice, o
                   )}
                 </div>
                 <p className="font-black text-rose-600">{formatINR(a.balance)}</p>
-                <button onClick={() => openWhatsApp(a.phone, paymentReminderMessage(a.customer_name, a.balance, language))} aria-label={tr('common.whatsapp')} className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center cursor-pointer">
+                <button onClick={() => sendReminder({ customerId: a.customer_id, name: a.customer_name, phone: a.phone, balance: a.balance }, language)} aria-label={tr('col.sendOne')} className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center cursor-pointer">
                   <MessageCircle className="w-5 h-5" />
                 </button>
               </div>

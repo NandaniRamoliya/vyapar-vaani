@@ -11,6 +11,7 @@ from conftest import login, reset_demo_shop, shop_client
 def fresh():
     reset_demo_shop()
     reset_demo_shop("shop_patel", seed="kirana")
+    nandani.put("/api/shop/profile", json={"signature_mode": "always"})
     yield
 
 

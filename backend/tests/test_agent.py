@@ -16,6 +16,8 @@ FAKE_AUDIO = b"\x1aE\xdf\xa3" + b"opus-voice-bytes" * 200  # webm magic + payloa
 @pytest.fixture(scope="module", autouse=True)
 def setup_test_db():
     reset_demo_shop()
+    # these tests sign small amounts too
+    client.put("/api/shop/profile", json={"signature_mode": "always"})
     yield
 
 

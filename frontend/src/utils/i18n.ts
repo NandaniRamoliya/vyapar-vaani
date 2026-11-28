@@ -229,6 +229,53 @@ const D = {
   'set.autoLang': { en: 'Reply in the language I speak', hi: 'जिस भाषा में बोलूँ, उसी में जवाब', gu: 'જે ભાષામાં બોલું, તેમાં જવાબ' },
   'set.autoLangText': { en: 'Speak English, Hindi or Gujarati, even mixed in one sentence. Vaani answers in the language you used and switches the app to it.', hi: 'अंग्रेज़ी, हिंदी या गुजराती बोलिए, एक वाक्य में मिलाकर भी। वाणी उसी भाषा में जवाब देगी और ऐप की भाषा बदल देगी।', gu: 'અંગ્રેજી, હિન્દી કે ગુજરાતી બોલો, એક વાક્યમાં ભેળવીને પણ. વાણી એ જ ભાષામાં જવાબ આપશે અને એપની ભાષા બદલી દેશે.' },
   'voice.switched': { en: 'Switched to English', hi: 'हिंदी में बदल दिया', gu: 'ગુજરાતીમાં બદલી દીધું' },
+  // collecting money
+  'col.toCollect': { en: 'To collect', hi: 'वसूलना है', gu: 'વસૂલવાના' },
+  'col.people': { en: 'from {n} customers', hi: '{n} ग्राहकों से', gu: '{n} ગ્રાહકો પાસેથી' },
+  'col.remindAll': { en: 'Remind everyone', hi: 'सबको याद दिलाएँ', gu: 'બધાને યાદ અપાવો' },
+  'col.title': { en: 'Remind customers to pay', hi: 'ग्राहकों को पैसे की याद दिलाएँ', gu: 'ગ્રાહકોને પૈસાની યાદ અપાવો' },
+  'col.help': { en: 'Each message is polite, in your words, with a link where the customer sees their khata and pays by UPI. Tap Send for each one.', hi: 'हर संदेश विनम्र है, साथ में लिंक है जहाँ ग्राहक अपना खाता देखकर UPI से पैसे दे सकता है। हर एक के लिए भेजें दबाइए।', gu: 'દરેક સંદેશ નમ્ર છે, સાથે લિંક છે જ્યાં ગ્રાહક પોતાનું ખાતું જોઈ UPI થી પૈસા આપી શકે. દરેક માટે મોકલો દબાવો.' },
+  'col.send': { en: 'Send', hi: 'भेजें', gu: 'મોકલો' },
+  'col.sent': { en: 'Sent', hi: 'भेजा', gu: 'મોકલ્યું' },
+  'col.never': { en: 'Never reminded', hi: 'कभी याद नहीं दिलाया', gu: 'ક્યારેય યાદ નથી અપાવ્યું' },
+  'col.lastReminded': { en: 'Reminded {ago}', hi: '{ago} याद दिलाया', gu: '{ago} યાદ અપાવ્યું' },
+  'col.noUpi': { en: 'Add your UPI ID in Settings so customers can pay from the link.', hi: 'सेटिंग में अपनी UPI आईडी डालें, ताकि ग्राहक लिंक से पैसे दे सकें।', gu: 'સેટિંગમાં તમારી UPI આઈડી નાખો, જેથી ગ્રાહક લિંકથી પૈસા આપી શકે.' },
+  'col.addUpi': { en: 'Add UPI ID', hi: 'UPI आईडी डालें', gu: 'UPI આઈડી નાખો' },
+  'col.none': { en: 'Nobody owes you anything. 🎉', hi: 'किसी का कुछ बाकी नहीं। 🎉', gu: 'કોઈના કંઈ બાકી નથી. 🎉' },
+  'col.sendOne': { en: 'Send reminder', hi: 'याद दिलाएँ', gu: 'યાદ અપાવો' },
+  'col.copyLink': { en: 'Copy khata link', hi: 'खाता लिंक कॉपी करें', gu: 'ખાતા લિંક કૉપિ કરો' },
+  'col.copied': { en: 'Link copied', hi: 'लिंक कॉपी हुआ', gu: 'લિંક કૉપિ થઈ' },
+  'col.msg': {
+    en: 'Namaste {name} ji 🙏\nA gentle reminder from *{shop}*: *{amt}* is pending in your khata.\n{link}Thank you!',
+    hi: 'नमस्ते {name} जी 🙏\n*{shop}* की ओर से याद दिलाना: आपके खाते में *{amt}* बाकी है।\n{link}धन्यवाद!',
+    gu: 'નમસ્તે {name} જી 🙏\n*{shop}* તરફથી યાદ અપાવીએ છીએ: તમારા ખાતામાં *{amt}* બાકી છે.\n{link}આભાર!',
+  },
+  'col.msgLink': { en: 'See your khata and pay by UPI: {url}\n', hi: 'अपना खाता देखें और UPI से भरें: {url}\n', gu: 'તમારું ખાતું જુઓ અને UPI થી ભરો: {url}\n' },
+
+  // settings: getting paid
+  'set.getPaid': { en: 'Getting paid', hi: 'पैसे लेना', gu: 'પૈસા લેવા' },
+  'set.upi': { en: 'Your UPI ID', hi: 'आपकी UPI आईडी', gu: 'તમારી UPI આઈડી' },
+  'set.upiHelp': { en: 'Customers see a “Pay by UPI” button in their khata link. Example: shopname@okaxis', hi: 'ग्राहक के खाता-लिंक में “UPI से भरें” बटन दिखेगा। जैसे: shopname@okaxis', gu: 'ગ્રાહકની ખાતા-લિંકમાં “UPI થી ભરો” બટન દેખાશે. જેમ કે: shopname@okaxis' },
+  'set.proof': { en: 'Ask the customer to confirm udhar by voice', hi: 'ग्राहक से आवाज़ में उधार पक्का करवाएँ', gu: 'ગ્રાહક પાસે અવાજથી ઉધાર પાકું કરાવો' },
+  'set.proofAlways': { en: 'Always', hi: 'हमेशा', gu: 'હંમેશા' },
+  'set.proofAbove': { en: 'Only for big udhar, above', hi: 'सिर्फ बड़े उधार पर, इससे ऊपर', gu: 'ફક્ત મોટા ઉધાર પર, આનાથી ઉપર' },
+  'set.proofNever': { en: 'Never', hi: 'कभी नहीं', gu: 'ક્યારેય નહીં' },
+  'set.saved': { en: 'Saved', hi: 'सेव हुआ', gu: 'સેવ થયું' },
+
+  // customer's khata page (public)
+  'pub.title': { en: 'Your khata with {shop}', hi: '{shop} में आपका खाता', gu: '{shop} માં તમારું ખાતું' },
+  'pub.due': { en: 'You owe', hi: 'आपका बाकी', gu: 'તમારા બાકી' },
+  'pub.clear': { en: 'All clear, nothing pending. Thank you!', hi: 'खाता साफ़ है, कुछ बाकी नहीं। धन्यवाद!', gu: 'ખાતું ચોખ્ખું છે, કંઈ બાકી નથી. આભાર!' },
+  'pub.pay': { en: 'Pay {amt} by UPI', hi: 'UPI से {amt} भरें', gu: 'UPI થી {amt} ભરો' },
+  'pub.payHelp': { en: 'Opens Google Pay, PhonePe, Paytm or any UPI app. Tell the shop after paying.', hi: 'Google Pay, PhonePe, Paytm या कोई भी UPI ऐप खुलेगा। भरने के बाद दुकान को बता दें।', gu: 'Google Pay, PhonePe, Paytm કે કોઈ પણ UPI એપ ખુલશે. ભર્યા પછી દુકાનને જણાવી દો.' },
+  'pub.copyUpi': { en: 'Copy UPI ID', hi: 'UPI आईडी कॉपी करें', gu: 'UPI આઈડી કૉપિ કરો' },
+  'pub.history': { en: 'History', hi: 'हिसाब', gu: 'હિસાબ' },
+  'pub.took': { en: 'Udhar', hi: 'उधार', gu: 'ઉધાર' },
+  'pub.paid': { en: 'Paid', hi: 'जमा', gu: 'જમા' },
+  'pub.voice': { en: 'confirmed in your voice', hi: 'आपकी आवाज़ में पक्का', gu: 'તમારા અવાજમાં પાકું' },
+  'pub.invalid': { en: 'This link is not valid any more. Please ask the shop for a new one.', hi: 'यह लिंक अब काम नहीं करता। दुकान से नया लिंक माँगें।', gu: 'આ લિંક હવે ચાલતી નથી. દુકાન પાસેથી નવી લિંક માગો.' },
+  'pub.callShop': { en: 'Call the shop', hi: 'दुकान को फ़ोन करें', gu: 'દુકાનને ફોન કરો' },
+  'pub.footer': { en: 'Read-only page. Only you and the shop have this link.', hi: 'सिर्फ देखने के लिए। यह लिंक सिर्फ आपके और दुकान के पास है।', gu: 'ફક્ત જોવા માટે. આ લિંક ફક્ત તમારી અને દુકાન પાસે છે.' },
 } satisfies Record<string, Entry>;
 
 export type I18nKey = keyof typeof D;

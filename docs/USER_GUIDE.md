@@ -10,6 +10,20 @@
 > Speak in any of the three languages, even mixed in one sentence. If you speak a different language from the one
 > selected, Vaani answers in yours and switches the app. Settings → *Reply in the language I speak*.
 
+## Getting your money back (the main thing)
+
+1. **Settings → Getting paid:** type your UPI ID once (like `shopname@okaxis`).
+2. On **Today**, the red card shows how much is out in the market. Tap **Remind everyone**.
+3. For each customer, tap **Send**. WhatsApp opens with a polite message in your language, the amount, and a
+   link to **their own khata**, where they see every entry and can **pay by UPI** with the amount filled in.
+4. When they pay, say *"Rahul ne 500 diye"* (or tap **Got money** in Khata).
+
+You can also say *"Rahul ko reminder bhejo"* or *"sabko yaad dilao"*. The list shows when you last reminded
+each customer, so you don't over-remind.
+
+**Voice proof** (Settings → *Ask the customer to confirm udhar by voice*): Always, Only for big udhar above an
+amount (default ₹1,000), or Never.
+
 ## What to say
 
 | Task | English / Hinglish | हिन्दी | ગુજરાતી |
@@ -25,6 +39,8 @@
 | Reminder | Remind me in 10 minutes to call Rahul | कल सुबह 10 बजे राहुल को फ़ोन करना याद दिलाना | કાલે સાંજે 5 વાગ્યે પ્રિયાને ફોન કરવાનું યાદ અપાવો |
 | Play proof | Rahul ka saboot sunao | राहुल का सबूत सुनाओ | રાહુલનો પુરાવો સંભળાવો |
 | Undo | Galti ho gayi, hata do | गलती हो गई, हटा दो | ભૂલ થઈ ગઈ, કાઢી નાખો |
+| Ask one customer to pay | Rahul ko reminder bhejo | राहुल को रिमाइंडर भेजो | રાહુલને રિમાઇન્ડર મોકલો |
+| Ask everyone who owes | Sabko yaad dilao / Remind everyone | सबको याद दिलाओ | બધાને યાદ અપાવો |
 
 Vaani also understands:
 - **Follow-ups:** "uska kitna baaki?" (about the last customer), "Priya ke liye bhi" (same again for Priya), "aur 500".

@@ -18,7 +18,8 @@ import {
 } from 'lucide-react';
 import { ChainCheck, CustomerLedger, KhataSummary, LanguageCode, LedgerEntryType } from '../types';
 import { api } from '../services/api';
-import { formatINR, openWhatsApp, paymentReminderMessage, shareVoiceProof } from '../utils/whatsapp';
+import { formatINR, shareVoiceProof } from '../utils/whatsapp';
+import { sendReminder } from '../services/collect';
 import { useT } from '../utils/i18n';
 import { ProofPlayer } from './ProofPlayer';
 
@@ -27,6 +28,7 @@ interface KhataTabProps {
   onRefresh?: () => void;
   refreshKey?: number;
   language?: LanguageCode;
+  onOpenCollect?: () => void;
 }
 
 type Filter = 'dues' | 'all' | 'settled';
@@ -34,7 +36,7 @@ type Filter = 'dues' | 'all' | 'settled';
 const balanceClass = (b: number) => (b > 0 ? 'text-rose-600' : b < 0 ? 'text-sky-600' : 'text-emerald-600');
 
 
-export const KhataTab: React.FC<KhataTabProps> = ({ onOpenVoice, onRefresh, refreshKey, language = 'en-IN' }) => {
+export const KhataTab: React.FC<KhataTabProps> = ({ onOpenVoice, onRefresh, refreshKey, language = 'en-IN', onOpenCollect }) => {
   const tr = useT(language);
   const balanceLabel = (b: number) => (b > 0 ? tr('common.owes', { amt: '' }).trim() : b < 0 ? tr('common.advance', { amt: '' }).trim() : tr('common.settled'));
   const dueAgeLabel = (days: number, neverPaid?: boolean) =>
@@ -201,6 +203,11 @@ export const KhataTab: React.FC<KhataTabProps> = ({ onOpenVoice, onRefresh, refr
                 className="flex-1 bg-transparent text-sm text-slate-800 focus:outline-none"
               />
             </div>
+            {onOpenCollect && (summary?.customers_with_dues || 0) > 0 && (
+              <button onClick={onOpenCollect} className="w-full h-11 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold flex items-center justify-center gap-2 cursor-pointer">
+                <MessageCircle className="w-4 h-4" /> {tr('col.remindAll')}
+              </button>
+            )}
             <div className="flex gap-1.5">
               {(['dues', 'all', 'settled'] as Filter[]).map((f) => (
                 <button
@@ -288,7 +295,7 @@ export const KhataTab: React.FC<KhataTabProps> = ({ onOpenVoice, onRefresh, refr
                   </button>
                   {ledger.balance > 0 && (
                     <button
-                      onClick={() => openWhatsApp(selected.phone, paymentReminderMessage(selected.customer_name, ledger.balance, language))}
+                      onClick={() => sendReminder({ customerId: selected.customer_id, name: selected.customer_name, phone: selected.phone, balance: ledger.balance }, language)}
                       className="col-span-2 sm:col-span-1 h-11 flex items-center justify-center gap-1.5 px-3 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold cursor-pointer"
                     >
                       <MessageCircle className="w-4 h-4" /> {tr('kh.remind')}

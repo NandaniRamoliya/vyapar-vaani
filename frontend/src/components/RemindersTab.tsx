@@ -4,7 +4,8 @@ import { Customer, LanguageCode, Reminder } from '../types';
 import { api } from '../services/api';
 import { localNowISO, useT, whenLabel } from '../utils/i18n';
 import { askNotificationPermission } from '../utils/speech';
-import { formatINR, openWhatsApp, paymentReminderMessage } from '../utils/whatsapp';
+import { formatINR, openWhatsApp } from '../utils/whatsapp';
+import { sendReminder } from '../services/collect';
 
 interface Props {
   reminders: Reminder[];
@@ -113,7 +114,7 @@ export const RemindersTab: React.FC<Props> = ({ reminders, customers, language, 
               </a>
             )}
             {r.customer_name && (
-              <button onClick={() => openWhatsApp(r.phone, r.balance && r.balance > 0 ? paymentReminderMessage(r.customer_name!, r.balance, language) : r.title)} className="h-10 px-3 rounded-xl bg-emerald-600 text-white text-sm font-bold flex items-center gap-1.5 cursor-pointer">
+              <button onClick={() => (r.balance && r.balance > 0 ? sendReminder({ customerId: r.customer_id, name: r.customer_name!, phone: r.phone, balance: r.balance }, language) : openWhatsApp(r.phone, r.title))} className="h-10 px-3 rounded-xl bg-emerald-600 text-white text-sm font-bold flex items-center gap-1.5 cursor-pointer">
                 <MessageCircle className="w-4 h-4" /> {tr('common.whatsapp')}
               </button>
             )}

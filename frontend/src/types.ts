@@ -170,6 +170,7 @@ export interface KhataAccount {
   last_payment_at: string | null;
   days_since_payment: number | null;
   never_paid: boolean;
+  last_reminded_at?: string | null;
   entry_count: number;
 }
 
@@ -187,4 +188,21 @@ export interface CustomerLedger {
   total_paid: number;
   last_payment_at: string | null;
   entries: LedgerEntry[];
+}
+
+export interface ShopProfile {
+  upi_id: string;
+  signature_mode: 'always' | 'above' | 'never';
+  signature_min: number;
+  shop_name?: string;
+}
+
+/** What a customer sees from their reminder link (read-only). */
+export interface PublicKhata {
+  shop: { name: string; city: string; phone: string; upi_id: string };
+  customer: { name: string };
+  balance: number;
+  total_credit: number;
+  total_paid: number;
+  entries: { date: string; type: 'credit' | 'payment'; amount: number; note: string; balance: number; voice_signed: boolean }[];
 }

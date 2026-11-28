@@ -1,103 +1,89 @@
-# 🎙️ VyaparVaani: Vaani, the voice munim for Indian shops
+# 🎙️ VyaparVaani: Vaani collects your udhar
 
 > **Build for Bharat · Livelihoods and small business**
 >
-> ### *The first khata where the customer's own voice is the signature.*
-
-VyaparVaani lets a shopkeeper run their khata (credit ledger), bills and reminders **by talking**, in
-**English, Hindi, Gujarati, or a mix of them in one sentence**. When udhar is given, the **customer
-confirms it in their own voice**. The recording is sealed with a tamper-evident fingerprint and can be
-played back the day they say *"maine kab liya?"*.
-
-It runs on the phone the shop already has, needs **no API keys**, and one server can host many shops,
-each with **its own login and its own isolated database**.
+> ### *Shopkeepers give udhar to keep customers. Getting it back is the hard part. Vaani does the asking.*
 
 | | |
 |---|---|
 | 🚀 Run it | `docker compose up --build` → http://localhost:3000 |
-| 🔑 Demo logins | Shop login (`/`): cloth shop `nandani` / `nandani@123` · kirana `patel` / `patel@123` (or tap the demo buttons) · Admin login (`/#/admin`): `admin` / `admin@123` |
+| 🔑 Demo | Shop login (`/`): tap **Cloth shop** or **Kirana store**, or `nandani` / `nandani@123`, `patel` / `patel@123` · Admin login (`/#/admin`): `admin` / `admin@123` |
 | 📚 Docs | [User guide](docs/USER_GUIDE.md) · [Admin guide](docs/ADMIN_GUIDE.md) · [Deployment](docs/DEPLOYMENT.md) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Security](docs/SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) |
 | 📊 Pitch deck | [pitch_deck.pdf](pitch_deck.pdf) |
 
 ---
 
-## The problem
+## The problem: the money is in the market, not in the shop
 
-Most small-shop business in India runs on **udhar**. Apps digitised the notebook, but the real pain is the
-**dispute**: *"Maine kab liya?"*, *"Itna nahi tha!"*. Many customers can't read or sign, so the khata is the
-shopkeeper's word against theirs. And the shopkeeper's hands are busy, so typing at the counter doesn't happen.
+Neighbourhood shops run on credit (*udhar*). It keeps customers loyal, but **collecting it is where shops lose money**:
 
-## What Vaani does
+- In a study of kirana stores in Punjab, most stores ran on credit, and **recovering credit** was listed as a key problem ([IOSR-JBM](https://www.iosrjournals.org/iosr-jbm/papers/Vol10-issue1/A01010107.pdf?id=5085)).
+- In a survey of 550 retailers in Chennai, **the majority suffered from bad debts** ([IJAR 2017](https://www.allresearchjournal.com/archives/2017/vol3issue12/PartC/3-12-25-706.pdf)).
+- Shop credit in India runs on trust and personal relationships ([LBS working paper](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=5392415)). Asking for money feels like risking the relationship. A study of small grocery stores found owners hold back from collecting out of reluctance, sympathy, and **fear of damaging the relationship** ([AMAR 2025](https://ojs.stieamkop.ac.id/index.php/amar/article/download/3424/2289)). That study is from Indonesia; the pattern matches what Indian shopkeepers describe.
 
-| The shopkeeper says | Vaani |
+So money stays stuck for weeks. Entries in a notebook get forgotten, and when the shopkeeper finally asks,
+the customer says *"maine kab liya?"*.
+
+## The solution: Vaani, a voice munim that collects for you
+
+1. **Write it in 5 seconds, by voice.** *"Rahul ko 500 udhar likho"* works in English, हिन्दी, ગુજરાતી, or mixed. Hands stay free at the counter.
+2. **Vaani does the asking.** **Remind everyone** lines up a polite WhatsApp reminder for every customer who owes, in your words, with the exact amount. Nobody has to make an awkward phone call.
+3. **The customer can see and pay.** Every reminder carries a private link to the **customer's own khata**: every entry, the balance, and a **Pay by UPI** button that opens GPay, PhonePe or Paytm with the amount filled in.
+4. **Proof when it matters.** For big udhar, the customer confirms in their own voice (*"haan, maine 5000 liye"*). The clip is sealed with a tamper-evident fingerprint and plays back if there's ever a dispute. It's optional, and only above an amount the shop chooses (default ₹1,000), so regular customers don't feel distrusted.
+5. **Money first.** The home screen opens on *"To collect: ₹27,500 from 3 customers"*.
+
+**What we measure:** money collected, and days from udhar to payment.
+
+### What it understands
+
+| Say | Vaani |
 |---|---|
-| "Rahul ko udhar likho" | *"How many rupees?"* (asks for what is missing, never guesses) |
-| "5000" → "Haan ji" | Saves it hands-free, then asks the customer: *"Rahul ji, please say: Yes, I have taken ₹5,000 on udhar"*, records them, and seals the clip |
-| "Rahul ka saboot sunao" | Plays Rahul's own voice, with date and fingerprint, and shares it to WhatsApp |
-| "राहुल ने 3000 दिए" / "प्रिया को 2000 दिए" | **ने** = Rahul paid you · **को** = you gave Priya udhar |
-| "Rahul deposited 2000" / "add money" / "जमा" / "ડિપોઝિટ" | All mean *money received* |
-| "Anjali ne pura hisaab clear kar diya" | Settles her whole balance |
-| "Priya ke liye bhi" / "aur 500" | Repeats the last action for Priya / with a new amount |
-| "उसका कितना बाकी है?" | Remembers who you were talking about |
-| "कल सुबह 10 बजे राहुल से पैसे लेने हैं, याद दिलाना" | At 10 AM it **rings, speaks, vibrates and notifies**, with **Call** and **WhatsApp** buttons |
-| "આજનો હિસાબ" | Today's sales, udhar given, cash collected and who to chase tomorrow, in Gujarati |
-| "I want to make sure Rahul has received…" said with Hindi selected | Understands the English (even when Chrome writes it as "आई वांट टू…"), **replies in English and switches the app** |
+| "Rahul ko udhar likho" → "5000" → "haan" | Asks for what's missing, reads it back, saves it hands-free |
+| "Rahul ko reminder bhejo" / "राहुल को रिमाइंडर भेजो" | A ready-to-send WhatsApp reminder with the khata and UPI link |
+| "Sabko yaad dilao" / "બધાને યાદ અપાવો" | Opens **Remind everyone** |
+| "Rahul deposited 2000" / "राहुल ने 3000 जमा किए" / "રાહુલે 3000 આપ્યા" | Payment received (also *add money*, *jama*, *ડિપોઝિટ*) |
+| "Anjali ne pura hisaab clear kar diya" | Settles her full balance |
+| "Who owes me money?" / "किसका कितना बाकी है?" | Everyone who owes, highest first |
+| "कल सुबह 10 बजे राहुल से पैसे लेने हैं, याद दिलाना" | At 10 AM it rings, speaks and notifies you, with Call and WhatsApp buttons |
+| "Rahul ka saboot sunao" | Plays Rahul's own voice confirmation |
+| English said with Hindi selected (Chrome writes "आई वांट टू…") | Understood. Vaani replies in English and switches the app |
 
-### What makes it different
+## For whom
 
-1. **Voice signature.** The customer's spoken "haan" is the proof. A typing app can't copy this.
-2. **Tamper-evident, without keys or blockchain.** Every recording is SHA-256 fingerprinted and hash-chained. Editing a signed amount, swapping a recording or deleting one shows **"Tampering detected"**. Signed entries can't be deleted, only balanced.
-3. **Mixed-language understanding.** English, हिन्दी, ગુજરાતી, Hinglish and Gujlish. English words written in Indic script, Gujarati heard by a Hindi recogniser, spoken numbers (*पांच हजार*, *dedh lakh*, *સાડા ત્રણ હજાર*), and names in any script (राहुल / રાહુલે / Raahul → *Rahul Sharma*).
-4. **A real conversation.** Tap once and keep talking; the mic reopens after each reply until you go quiet. Vaani asks follow-up questions, lets you interrupt, undoes mistakes, and keeps the chat across reloads.
-5. **Built for shopkeepers.** Every screen switches language. A plain **Today** screen replaces dashboards, and buttons are big and thumb-friendly on phones.
-6. **Multi-shop platform.** An admin console creates shops and logins, pauses shops and resets passwords. Each shop's data lives in **its own database file**.
+Kirana, cloth, hardware and wholesale shops that give credit, and their customers. The platform is multi-shop:
+an **admin console** creates shops and logins. **Each shop's data lives in its own database**, and shopkeepers
+log in on their own screen.
 
 ## Run it
 
-### One command (Docker), how judges run it
 ```bash
-docker compose up --build
+docker compose up --build        # → http://localhost:3000   (no .env, no API keys)
 ```
-Open **http://localhost:3000** and tap a demo login. No `.env`, no keys.
 
-### Development
-```bash
-cd backend && pip install -r requirements.txt && python -m uvicorn app.main:app --port 8000
-```
-```bash
-cd frontend && npm install && npm run dev        # http://localhost:3000
-```
-On a phone (the mic needs https): `cd frontend && npm run phone`, then open the `https://192.168…:3000` address.
-Details: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
-
-### Online
-- **GitHub Pages** hosts the web app (static). Workflow: [`.github/workflows/pages.yml`](.github/workflows/pages.yml)
-- **Render** (or any Docker host) runs the API server. Blueprint: [`render.yaml`](render.yaml)
-
-GitHub Pages can't run the Python server, so the two are connected with one setting (`API_BASE_URL`). Step by step: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#3-github-pages--render).
+Development, phone (https) mode, and **GitHub Pages + Render**: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Tests
 
 ```bash
-cd backend && python -m pytest -q     # 143 tests
+cd backend && python -m pytest -q     # 157 tests
 ```
-They cover:
-- Conversations in three languages, mixed-language detection, synonyms, follow-ups and reminders
-- Voice signatures and the tamper checks
-- Logins, lockout, hashed passwords, admin actions
-- **Shop isolation**: a shop can't see, query by voice, or play the recordings of another shop
+The tests cover:
+- Collection: UPI settings, optional proof, reminders, and the customer's read-only link
+- Conversations in three languages, mixed-language detection, synonyms, reminders
+- Voice-signature tamper checks
+- Logins and shop isolation
 
-CI runs the tests, the frontend build and the Docker build on every push.
+CI runs the tests, the web build and the Docker build on every push.
 
 ## Tech
 
-React 19 + TypeScript + Tailwind (PWA) · Web Speech API (speech ↔ text) · MediaRecorder (voice signatures) ·
-FastAPI (Python) · SQLite (one file per shop) · Docker. **No paid AI service, no API keys.**
-Why and how: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+React 19 + TypeScript + Tailwind (installable PWA) · Web Speech API · MediaRecorder · FastAPI · SQLite (one file per shop) ·
+WhatsApp links (`wa.me`) · UPI deep links (`upi://pay`). **No paid AI service and no API keys.** Details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Honest limitations
 
-- The language engine is rule-based. It handles shop vocabulary in three languages well, but not open chit-chat.
-- Speech-to-text quality depends on the phone's browser. Chrome on Android is best for Hindi and Gujarati, and it needs internet; typing works offline.
-- Reminders ring while the app is open (on screen or in the background). Ringing when the app is fully closed needs push notifications, planned next.
-- A voice signature is evidence the merchant can play back. It is not a claim of legal enforceability, and the customer's spoken "haan" is their consent to be recorded.
+- **WhatsApp sends need one tap each.** Fully automatic sending needs the paid WhatsApp Business API.
+- **Payments aren't detected automatically.** A UPI payment made through the link isn't seen by the app; the shopkeeper records it ("Rahul ne 500 diye"). Detecting it needs a payment-gateway account.
+- **Reminders ring only while the app is open** (on screen or in the background).
+- **The language engine is rule-based.** It handles shop vocabulary in three languages, not open chit-chat. Speech quality depends on the phone's browser; Chrome on Android is best.
+- **Voice proof is evidence the shop can play back**, recorded with the customer's spoken consent. It is not a claim of legal enforceability.

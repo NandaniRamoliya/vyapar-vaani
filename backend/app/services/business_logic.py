@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Any, Optional
 from app.database.db import get_db_connection
 from app.models.schemas import DashboardStats
-from app.services import khata
+from app.services import khata, profile
 from app.services import reminders as reminders_util
 from app.services.khata import format_inr
 from app.services.replies import first_name, money, say
@@ -130,7 +130,8 @@ class BusinessService:
                     note=f"Order: {quantity} {product_name}", source="order", order_id=order_id,
                 )
                 khata_balance = khata.get_balance(cursor, customer_id)["balance"]
-                signature_request = BusinessService.signature_request(entry["id"], customer_name, total_amount, language)
+                if profile.wants_signature(cursor, total_amount):
+                    signature_request = BusinessService.signature_request(entry["id"], customer_name, total_amount, language)
             conn.commit()
 
             result = {
@@ -236,7 +237,7 @@ class BusinessService:
                 "balance": bal["balance"],
                 "signature_request": (
                     BusinessService.signature_request(entry["id"], customer_name, amount, language)
-                    if entry_type == "credit" else None
+                    if entry_type == "credit" and profile.wants_signature(cursor, amount) else None
                 ),
             }
             if entry_type == "credit":

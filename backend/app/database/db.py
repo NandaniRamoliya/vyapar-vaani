@@ -135,6 +135,24 @@ def init_db(path: Optional[str] = None, seed: Optional[str] = None):
     ''')
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_ledger_customer ON ledger_entries(customer_id)')
 
+    # Shop settings (UPI ID for pay links, when to ask for a voice signature)
+    cursor.execute('''
+    CREATE TABLE IF NOT EXISTS shop_settings (
+        key TEXT PRIMARY KEY,
+        value TEXT
+    )
+    ''')
+    # Every payment reminder sent to a customer (so the shop doesn't over-remind)
+    cursor.execute('''
+    CREATE TABLE IF NOT EXISTS reminder_log (
+        id TEXT PRIMARY KEY,
+        customer_id TEXT NOT NULL,
+        amount REAL,
+        channel TEXT NOT NULL DEFAULT 'whatsapp',
+        sent_at TEXT NOT NULL
+    )
+    ''')
+
     # 6. Voice Signatures: the customer's own spoken confirmation of a khata entry.
     # Each row is chained to the previous one (chain_hash), so editing audio, amounts
     # or deleting a signature is detectable by /api/signatures/verify.

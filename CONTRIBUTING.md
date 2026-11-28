@@ -11,7 +11,7 @@ Run both as in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#2-development-without-doc
 ## Checks (the same as CI)
 
 ```bash
-cd backend && python -m pytest -q          # 143 tests
+cd backend && python -m pytest -q          # 157 tests
 cd frontend && npm run build               # type-check + production build
 cd frontend && npm run lint                # oxlint
 docker compose build                       # the image judges run

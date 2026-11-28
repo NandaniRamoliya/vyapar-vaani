@@ -90,7 +90,7 @@ def to_fields(due: datetime) -> dict:
 
 def human_when(due: datetime, language: str = "en-IN", now: datetime | None = None) -> str:
     """'in 2 minutes' / 'today at 5:00 PM' / 'कल सुबह 10:00 बजे' / 'આવતીકાલે 10:00 વાગ્યે'."""
-    now = now or datetime.now()
+    now = (now or datetime.now()).replace(second=0, microsecond=0)
     lang = (language or "en")[:2]
     mins = round((due - now).total_seconds() / 60)
     clock = due.strftime("%I:%M").lstrip("0")

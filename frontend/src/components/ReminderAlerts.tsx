@@ -5,7 +5,8 @@ import { api } from '../services/api';
 import { t, whenLabel } from '../utils/i18n';
 import { playSoundboxChime } from '../utils/soundboxChime';
 import { notify, speakText } from '../utils/speech';
-import { formatINR, openWhatsApp, paymentReminderMessage } from '../utils/whatsapp';
+import { formatINR, openWhatsApp } from '../utils/whatsapp';
+import { sendReminder } from '../services/collect';
 
 interface Props {
   language: LanguageCode;
@@ -106,7 +107,7 @@ export const ReminderAlerts: React.FC<Props> = ({ language, onChanged }) => {
             )}
             {r.customer_name ? (
               <button
-                onClick={() => openWhatsApp(r.phone, r.balance && r.balance > 0 ? paymentReminderMessage(r.customer_name!, r.balance, language) : r.title)}
+                onClick={() => (r.balance && r.balance > 0 ? sendReminder({ customerId: r.customer_id, name: r.customer_name!, phone: r.phone, balance: r.balance }, language) : openWhatsApp(r.phone, r.title))}
                 className="h-12 rounded-2xl bg-emerald-600 text-white font-bold flex items-center justify-center gap-2 cursor-pointer"
               >
                 <MessageCircle className="w-5 h-5" /> {L('common.whatsapp')}

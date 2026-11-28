@@ -23,7 +23,7 @@ from app.services.replies import first_name, human_date, join_names, money, say
 from app.services.when import human_when, parse_when, to_fields
 
 ENTRY_INTENTS = ("add_udhar", "record_payment")
-NAME_INTENTS = ENTRY_INTENTS + ("check_balance", "play_proof", "create_order")
+NAME_INTENTS = ENTRY_INTENTS + ("check_balance", "play_proof", "create_order", "send_reminder")
 
 PRONOUNS = [
     "his", "her", "him", "them", "same", "uska", "uski", "uske", "usko", "use", "unka", "unki", "unke", "unko",
@@ -42,7 +42,7 @@ def _required_slots(intent: str) -> list[str]:
         return ["customer_name", "amount"]
     if intent == "create_order":
         return ["customer_name", "total_amount"]
-    if intent in ("check_balance", "play_proof"):
+    if intent in ("check_balance", "play_proof", "send_reminder"):
         return ["customer_name"]
     if intent == "add_customer":
         return ["name"]
@@ -340,7 +340,7 @@ class VoiceAgent:
             "total_revenue": float(sales), "total_orders": orders, "pending_orders": pending_orders,
             "collected_today": float(collected), "udhar_given_today": float(given),
             "total_outstanding": summary["total_outstanding"],
-            "chase": [{"customer_name": a["customer_name"], "balance": a["balance"], "phone": a["phone"],
+            "chase": [{"customer_id": a["customer_id"], "customer_name": a["customer_name"], "balance": a["balance"], "phone": a["phone"],
                        "days_since_payment": a["days_since_payment"]} for a in chase],
         }
         spoken = say("hisaab", language, sales=money(float(sales)), orders=orders, given=money(float(given)),
@@ -384,6 +384,30 @@ class VoiceAgent:
         result["confirmation_prompt"] = result["spoken_response"] = say("undo_confirm", language, what=what)
         result["confirmation_required"] = True
 
+    # -- collecting money -------------------------------------------------------
+    @classmethod
+    def _on_send_reminder(cls, cursor, result, text, language, ctx):
+        data = result["extracted_data"]
+        row = khata.resolve_customer(cursor, data["customer_name"])
+        if not row:
+            data["found"] = False
+            result["spoken_response"] = say("not_found", language, name=data["customer_name"])
+            return
+        bal = khata.get_balance(cursor, row["id"])["balance"]
+        data.update({"found": True, "customer_id": row["id"], "customer_name": row["name"], "phone": row["phone"] or "", "balance": bal})
+        key = "send_ready" if bal > 0 else "nothing_due"
+        result["spoken_response"] = say(key, language, name=row["name"], bal=money(bal))
+
+    @classmethod
+    def _on_collect_all(cls, cursor, result, text, language, ctx):
+        summary = khata.list_accounts(cursor)
+        due = [a for a in summary["accounts"] if a["balance"] > 0]
+        result["extracted_data"]["collect"] = {"total_outstanding": summary["total_outstanding"], "count": len(due)}
+        if not due:
+            result["spoken_response"] = say("dues_none", language)
+            return
+        result["spoken_response"] = say("collect_all", language, n=len(due), total=money(summary["total_outstanding"]))
+
     # -- customers & reminders ------------------------------------------------
     @classmethod
     def _on_add_customer(cls, cursor, result, text, language, ctx):
@@ -417,7 +441,7 @@ class VoiceAgent:
                 if bal > 0:
                     title += say("rem_balance", language, bal=money(bal))
         else:
-            title = data.get("task") or text
+            title = data.get("task") or say("rem_title_general", language)
         data["title"] = title
         when = human_when(due, language, cls._now)
         data["when_text"] = when

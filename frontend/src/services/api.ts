@@ -1,6 +1,6 @@
 import {
   DashboardStats, Order, Customer, Reminder, VoiceInteraction, VoiceProcessResult, LanguageCode,
-  KhataSummary, CustomerLedger, LedgerEntry, LedgerEntryType, AgentContext, VoiceSignature, ChainCheck, TodaySummary,
+  KhataSummary, CustomerLedger, LedgerEntry, LedgerEntryType, AgentContext, VoiceSignature, ChainCheck, TodaySummary, ShopProfile, PublicKhata,
 } from '../types';
 import { localNowISO } from '../utils/i18n';
 import { apiFetch } from './auth';
@@ -213,6 +213,47 @@ export const api = {
   async verifySignatures(): Promise<ChainCheck> {
     const res = await apiFetch(`${API_BASE}/signatures/verify`);
     const data = await res.json();
+    return data.data;
+  },
+
+  async getShopProfile(): Promise<ShopProfile> {
+    const res = await apiFetch(`${API_BASE}/shop/profile`);
+    const data = await res.json();
+    return data.data;
+  },
+
+  async saveShopProfile(p: Partial<ShopProfile>): Promise<ShopProfile> {
+    const res = await apiFetch(`${API_BASE}/shop/profile`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(p),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Could not save');
+    return data.data;
+  },
+
+  /** customer_id -> khata link token, for everyone who owes money */
+  async getKhataLinks(): Promise<Record<string, string>> {
+    const res = await apiFetch(`${API_BASE}/khata/links/all`);
+    const data = await res.json();
+    return data.data || {};
+  },
+
+  async getKhataLink(customerId: string): Promise<string> {
+    const res = await apiFetch(`${API_BASE}/khata/${customerId}/link`, { method: 'POST' });
+    const data = await res.json();
+    return data.data?.token;
+  },
+
+  async markReminded(customerId: string): Promise<void> {
+    await apiFetch(`${API_BASE}/khata/${customerId}/reminded`, { method: 'POST' }).catch(() => {});
+  },
+
+  async getPublicKhata(token: string): Promise<PublicKhata> {
+    const res = await apiFetch(`${API_BASE}/public/khata/${encodeURIComponent(token)}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Link not valid');
     return data.data;
   },
 

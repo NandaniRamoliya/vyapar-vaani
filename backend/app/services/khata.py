@@ -135,8 +135,14 @@ def list_accounts(cursor) -> dict[str, Any]:
         GROUP BY c.id
         """
     )
+    rows = cursor.fetchall()
+    try:
+        cursor.execute("SELECT customer_id, MAX(sent_at) AS t FROM reminder_log GROUP BY customer_id")
+        reminded = {x["customer_id"]: x["t"] for x in cursor.fetchall()}
+    except Exception:  # very old database without the table yet
+        reminded = {}
     accounts = []
-    for r in cursor.fetchall():
+    for r in rows:
         balance = float(r["total_credit"]) - float(r["total_paid"])
         # "Due since": last payment if any, otherwise the first udhar entry
         due_since = r["last_payment_at"] or r["first_credit_at"]
@@ -151,6 +157,7 @@ def list_accounts(cursor) -> dict[str, Any]:
             "last_payment_at": r["last_payment_at"],
             "days_since_payment": _days_since(due_since) if balance > 0 else None,
             "never_paid": r["last_payment_at"] is None,
+            "last_reminded_at": reminded.get(r["id"]),
             "entry_count": r["entry_count"],
         })
     accounts.sort(key=lambda a: (-a["balance"], a["customer_name"]))

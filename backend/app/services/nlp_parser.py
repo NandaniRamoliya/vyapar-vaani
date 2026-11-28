@@ -73,7 +73,20 @@ KHATA_CREDIT_WORDS = [
     "baaki rakho", "baki rakho", "ले गया", "ले गई", "ले गए", "माल लिया", "सामान लिया", "बाकी रखो",
     "લઈ ગયા", "લઈ ગયો", "લઈ ગઈ", "માલ લીધો", "બાકી રાખો", "ઉધારમાં",
 ]
-REMINDER_WORDS = ["remind", "reminder", "yaad dila", "yaad kara", "yaad rakhna", "alarm", "notify me", "bata dena",
+# Ask a CUSTOMER to pay (WhatsApp), not "remind me"
+SEND_REMINDER_WORDS = ["send reminder", "send a reminder", "send payment reminder", "reminder bhejo", "reminder bhej do",
+                       "reminder bhejna", "message bhejo", "message bhej do", "whatsapp karo", "whatsapp bhejo",
+                       "paise mango", "paise maango", "tagada", "tagada karo",
+                       "रिमाइंडर भेजो", "रिमाइंडर भेज दो", "मैसेज भेजो", "मैसेज भेज दो", "व्हाट्सऐप करो", "पैसे मांगो", "तगादा",
+                       "રિમાઇન્ડર મોકલો", "મેસેજ મોકલો", "વોટ્સએપ કરો", "પૈસા માગો", "ઉઘરાણી કરો",
+                       # after English loanwords are written back in English ("रिमाइंडर" -> "reminder")
+                       "reminder भेजो", "reminder भेज दो", "reminder भेजना", "reminder મોકલો", "reminder મોકલી દો"]
+COLLECT_ALL_WORDS = ["remind everyone", "remind all", "remind everybody", "sabko yaad dilao", "sab ko yaad dilao",
+                     "sabko reminder", "sab ko reminder", "sabse paise", "sab se paise", "collect from everyone", "collect all",
+                     "सबको याद दिलाओ", "सब को याद दिलाओ", "सबको रिमाइंडर", "सबसे पैसे", "बधाને યાદ",
+                     "બધાને યાદ અપાવો", "બધાને રિમાઇન્ડર", "બધા પાસેથી પૈસા", "બધાની ઉઘરાણી"]
+REMINDER_WORDS = ["remind", "reminder", "yaad dila", "yaad dilana", "yaad dilao", "yaad dila dena", "yaad kara",
+                  "yaad karana", "yaad karao", "yaad rakhna", "yaad rakhna", "alarm", "notify me", "bata dena",
                   "याद दिला", "याद करा", "याद रखना", "बता देना", "રિમાઇન્ડર", "યાદ અપાવ", "યાદ કરાવ", "યાદ દેવડાવ", "કહેજે"]
 CUSTOMER_ADD_WORDS = ["add", "new", "naya", "nava", "navo", "create", "register", "jodo", "umero",
                       "जोड़ो", "जोड़", "नया", "नए", "ઉમેરો", "ઉમેર", "નવો", "નવા", "નવી"]
@@ -132,8 +145,8 @@ class NLPParser:
 
         # 1. Detect Intent (with English glosses for loanwords: "એડ કસ્ટમર" = "add customer")
         intent = cls.detect_intent(text)
-        if intent in ("play_proof", "undo_last", "greet", "thanks", "help"):
-            name = cls.extract_khata_name(text) if intent == "play_proof" else None
+        if intent in ("play_proof", "undo_last", "greet", "thanks", "help", "send_reminder", "collect_all"):
+            name = cls.extract_khata_name(text) if intent in ("play_proof", "send_reminder") else None
             return {"intent": intent, "extracted_data": {"customer_name": name} if name else {},
                     "confirmation_required": False, "confirmation_prompt": "", "spoken_response": ""}
 
@@ -214,6 +227,11 @@ class NLPParser:
             return "create_order"
 
         # Check Reminder Creation
+        # Collecting money: remind everyone / send one customer a payment reminder
+        if _contains_any(lower, raw, COLLECT_ALL_WORDS):
+            return "collect_all"
+        if _contains_any(lower, raw, SEND_REMINDER_WORDS):
+            return "send_reminder"
         if _contains_any(lower, raw, REMINDER_WORDS) and not _contains_any(lower, raw, ["show reminders", "list reminders"]):
             return "create_reminder"
 
@@ -416,10 +434,18 @@ class NLPParser:
 
         task = re.sub(r"(?i)\b(remind me( to)?|set (a )?reminder( to)?|reminder|yaad dila(na|o|ana)?|please)\b", "", raw)
         task = re.sub(r"(याद दिला(ना|ओ|देना)?|याद करा(ना|ओ|देना)?|યાદ (અપાવ|કરાવ|દેવડાવ)\S*|રિમાઇન્ડર)", "", task)
+        # the time is shown separately, so drop it from the title
+        task = re.sub(r"(?i)\b(in\s+)?\d+(\.\d+)?\s*(minutes?|mins?|hours?|hrs?|ghante|ghanta)(\s+(baad|bad|later|after))?\b", "", task)
+        task = re.sub(r"\d+(\.\d+)?\s*(मिनट|घंटे|घंटा|મિનિટ|કલાક)\s*(बाद|में|પછી|માં)?", "", task)
+        task = re.sub(r"(?i)\b(today|tomorrow|kal|aaj|at\s+\d{1,2}(:\d{2})?\s*(am|pm)?|\d{1,2}(:\d{2})?\s*(am|pm|baje))\b", "", task)
+        task = re.sub(r"(आज|कल|सुबह|शाम|रात|\d{1,2}\s*बजे|આજે|કાલે|સવારે|સાંજે|રાત્રે|\d{1,2}\s*વાગ્યે)", "", task)
         task = re.sub(r"\s+", " ", task).strip(" ,.।")
+        task = re.sub(r"(?i)^(to|ki|ke|that)\s+", "", task)
+        if len(re.sub(r"\W", "", task)) < 3:
+            task = ""
 
         due = parse_when(raw)
-        extracted_data = {"customer_name": customer_name, "kind": kind, "task": task or raw.strip(), **to_fields(due)}
+        extracted_data = {"customer_name": customer_name, "kind": kind, "task": task, **to_fields(due)}
         return extracted_data, "", ""
 
     _NEW_NAME_STOP = {

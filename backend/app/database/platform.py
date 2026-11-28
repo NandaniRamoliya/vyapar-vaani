@@ -99,6 +99,13 @@ def init_platform() -> None:
             expires_at TEXT NOT NULL
         );
         CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+        CREATE TABLE IF NOT EXISTS share_links (
+            token TEXT PRIMARY KEY,
+            shop_id TEXT NOT NULL REFERENCES shops(id),
+            customer_id TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            UNIQUE (shop_id, customer_id)
+        );
         """
     )
     cur.execute("SELECT COUNT(*) FROM users WHERE role = 'admin'")
@@ -270,3 +277,39 @@ def delete_session(token: str) -> None:
     conn.execute("DELETE FROM sessions WHERE token_hash = ?", (_token_hash(token),))
     conn.commit()
     conn.close()
+
+
+# --------------------------------------------------------------------------- customer khata links
+def share_link_token(shop_id: str, customer_id: str) -> str:
+    """Read-only link a customer can open to see their own khata (and pay). One per customer."""
+    conn = connect()
+    row = conn.execute("SELECT token FROM share_links WHERE shop_id = ? AND customer_id = ?", (shop_id, customer_id)).fetchone()
+    if row:
+        conn.close()
+        return row["token"]
+    token = secrets.token_urlsafe(16)  # 128-bit, unguessable
+    conn.execute("INSERT INTO share_links (token, shop_id, customer_id, created_at) VALUES (?, ?, ?, ?)",
+                 (token, shop_id, customer_id, _now()))
+    conn.commit()
+    conn.close()
+    return token
+
+
+def resolve_share_link(token: str) -> Optional[dict[str, Any]]:
+    if not token or len(token) > 64:
+        return None
+    conn = connect()
+    row = conn.execute(
+        "SELECT l.shop_id, l.customer_id, s.name AS shop_name, s.city AS shop_city, s.phone AS shop_phone, s.status "
+        "FROM share_links l JOIN shops s ON s.id = l.shop_id WHERE l.token = ?", (token,)
+    ).fetchone()
+    conn.close()
+    return dict(row) if row and row["status"] == "active" else None
+
+
+def reset_share_link(shop_id: str, customer_id: str) -> str:
+    conn = connect()
+    conn.execute("DELETE FROM share_links WHERE shop_id = ? AND customer_id = ?", (shop_id, customer_id))
+    conn.commit()
+    conn.close()
+    return share_link_token(shop_id, customer_id)

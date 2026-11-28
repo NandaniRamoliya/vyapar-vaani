@@ -62,50 +62,54 @@
 <section class="slide cover">
   <p class="kicker" style="color:#c7d2fe">Build for Bharat · Livelihoods and small business · Round 2</p>
   <h1 style="margin:6mm 0 5mm">VyaparVaani</h1>
-  <p class="quote" style="color:#fff;font-size:22pt;max-width:250mm">The first khata where the customer’s own voice is the signature.</p>
-  <p style="margin-top:8mm;font-size:14pt;max-width:240mm">Vaani is a voice munim for Indian shops. The shopkeeper speaks in English, Hindi or Gujarati. Vaani writes the udhar, asks the customer to confirm it in their own voice, and seals that recording so it can be played back in any dispute. It works on the phone the shop already has, with zero API keys.</p>
+  <p class="quote" style="color:#fff;font-size:24pt;max-width:260mm">Shopkeepers give udhar to keep customers. Getting it back is the hard part. Vaani does the asking.</p>
+  <p style="margin-top:8mm;font-size:14pt;max-width:245mm">A voice munim for Indian shops. The shopkeeper speaks the khata in English, Hindi or Gujarati. Vaani sends every customer who owes a polite WhatsApp reminder with a link to their own khata and a Pay-by-UPI button, and keeps voice proof for big udhar. It runs on the phone the shop already has, with zero API keys.</p>
   <div style="margin-top:9mm"><span class="pill">व्यापार वाणी</span><span class="pill">વ્યાપાર વાણી</span><span class="pill">Team: Nandani Ramoliya</span></div>
 </section>
 
 <!-- 2. PROBLEM -->
 <section class="slide">
   <p class="kicker">1 · Problem</p>
-  <h2>Udhar runs on trust and a notebook, and it breaks at the moment of a dispute.</h2>
+  <h2>The shop’s money is stuck in the market, because asking for it is awkward.</h2>
   <div class="grid2">
     <div>
-      <p class="quote">“Maine kab liya?” · “Itna nahi tha!” · “Aapne galat likha hoga.”</p>
-      <p style="margin-top:5mm">Small shops (kirana, cloth, hardware, wholesale traders) give goods on credit every day. The record is a handwritten khata or, at best, an app entry that only the shopkeeper typed. When a customer disputes it, it is the shopkeeper’s word against theirs.</p>
+      <p class="quote">Udhar keeps customers loyal. Collecting it is where shops lose money.</p>
+      <ul style="margin-top:5mm">
+        <li>Kirana stores in Punjab: <b>most run on credit, and recovering credit is a key problem</b> (IOSR Journal of Business and Management).</li>
+        <li>Survey of 550 retailers in Chennai: <b>the majority suffer from bad debts</b> (International Journal of Applied Research, 2017).</li>
+        <li>Shop credit runs on trust and personal relationships (London Business School working paper, 2025).</li>
+      </ul>
     </div>
     <div>
-      <h3>Why today’s tools don’t fix it</h3>
+      <h3>Why the money stays stuck</h3>
       <ul>
-        <li><b>Hands are busy</b> cutting cloth, weighing and counting cash, so typing at the counter doesn’t happen.</li>
-        <li><b>Many customers can’t read or sign</b>, so a written or typed entry is not proof they agreed.</li>
-        <li><b>Apps are English-first forms.</b> Shopkeepers think and talk in Hindi, Gujarati or Hinglish.</li>
-        <li><b>Digital ledgers digitised the notebook, not the trust.</b> Money is lost, follow-ups are awkward, relationships suffer.</li>
+        <li><b>Asking feels rude.</b> Owners hold back out of reluctance and <b>fear of damaging the relationship</b> (study of small grocery stores, 2025).</li>
+        <li><b>It’s forgotten.</b> Entries sit in a notebook, and the shopkeeper’s hands are busy at the counter.</li>
+        <li><b>Disputes.</b> “Maine kab liya?” It’s the shopkeeper’s word against the customer’s.</li>
+        <li><b>Typing apps don’t fit.</b> English-first forms for people who think and talk in Hindi or Gujarati.</li>
       </ul>
     </div>
   </div>
-  <div class="foot"><span>VyaparVaani · Pitch deck</span><span>2</span></div>
+  <div class="foot"><span>Sources listed in the project README</span><span>2</span></div>
 </section>
 
 <!-- 3. SOLUTION -->
 <section class="slide tight">
   <p class="kicker">1 · Solution</p>
-  <h2>Vaani: speak the khata, and let the customer confirm it in their own voice.</h2>
+  <h2>Vaani writes the khata by voice, then collects it for you, politely.</h2>
   <div class="flow">
-    <div class="step"><p class="n">1 · SHOPKEEPER SPEAKS</p><p class="say">“Rahul ko udhar likho.”</p><p>Vaani asks what is missing: “How many rupees?” → “5000”.</p></div>
-    <div class="step"><p class="n">2 · VAANI CONFIRMS</p><p class="say">“₹5,000 udhar. Balance becomes ₹20,000. Shall I write it?”</p><p>Shopkeeper says “Haan ji” (no tap).</p></div>
-    <div class="step"><p class="n">3 · CUSTOMER SIGNS BY VOICE</p><p class="say">“Haan, maine 5000 udhar liye.”</p><p>Recorded on the phone, stops by itself when they finish.</p></div>
-    <div class="step"><p class="n">4 · SEALED</p><p>SHA-256 fingerprint of the audio, <b>hash-chained</b> to every earlier signature. Edits or deletions are detected.</p></div>
-    <div class="step"><p class="n">5 · DISPUTE? PLAY IT</p><p class="say">“Rahul ka saboot sunao.”</p><p>Rahul’s own voice plays. Share the clip on WhatsApp in one tap.</p></div>
+    <div class="step"><p class="n">1 · SPEAK IT</p><p class="say">“Rahul ko 500 udhar likho.”</p><p>English, हिन्दी, ગુજરાતી or mixed. Vaani asks for anything missing and reads it back.</p></div>
+    <div class="step"><p class="n">2 · SEE WHAT’S OUT</p><p>Home screen: <b>“To collect ₹27,500 from 3 customers.”</b></p></div>
+    <div class="step"><p class="n">3 · VAANI ASKS</p><p class="say">“Remind everyone.”</p><p>A polite WhatsApp reminder per customer, in the shop’s words, with the amount.</p></div>
+    <div class="step"><p class="n">4 · CUSTOMER PAYS</p><p>The link opens <b>their own khata</b>: every entry, balance, and <b>Pay by UPI</b> with the amount filled in.</p></div>
+    <div class="step"><p class="n">5 · PROOF IF NEEDED</p><p>For big udhar the customer confirms in their own voice: sealed, tamper-evident, playable in a dispute.</p></div>
   </div>
   <div class="grid3" style="margin-top:5mm">
-    <div class="card brand"><h3>Talks like a person</h3><p>Asks follow-up questions, remembers “uska / उसका / એનું”, understands “Rahul <b>ne</b> diye” (he paid) vs “Rahul <b>ko</b> diye” (you gave), lets you interrupt, undoes mistakes by voice, gives the day’s hisaab and who to chase tomorrow.</p></div>
-    <div class="card good"><h3>Bharat languages, even mixed</h3><p>English, हिन्दी, ગુજરાતી, Hinglish, or all three in one sentence. Vaani detects the language you spoke (even English written as “आई वांट टू…” by a Hindi recogniser), replies in it and switches the app. Names in any script match the book (राहुल / રાહુલે → Rahul Sharma).</p></div>
-    <div class="card"><h3>Phone-first platform, zero keys</h3><p>Thumb-reach mic, installs as an app, reminders that ring and notify. One server hosts many shops: each has its own login and its own database, and an admin console adds and manages shops. No paid AI API, no secret keys, one Docker command.</p></div>
+    <div class="card brand"><h3>No awkward calls</h3><p>The reminder is polite, consistent and comes with transparency (the customer sees exactly what they took and when), so asking doesn’t damage the relationship. “Last reminded” stops over-reminding.</p></div>
+    <div class="card good"><h3>Bharat languages, even mixed</h3><p>Vaani detects the language spoken (even English written as “आई वांट टू…” by a Hindi recogniser), replies in it and switches the app. Names and numbers in any script: राहुल / રાહુલ / Rahul, पांच हजार, dedh lakh.</p></div>
+    <div class="card"><h3>Phone-first platform, zero keys</h3><p>Hands-free conversation, reminders that ring and notify, installable app. One server hosts many shops, each with its own login and its own database. No paid AI API, no secret keys, one Docker command.</p></div>
   </div>
-  <div class="foot"><span>Working today: 143 automated tests · multi-shop logins with isolated data · tested end to end on an emulated Android phone and in Docker</span><span>3</span></div>
+  <div class="foot"><span>Working today: 157 automated tests · collection flow, multi-shop isolation and voice tested end to end</span><span>3</span></div>
 </section>
 
 <!-- 4. USERS -->
@@ -148,7 +152,8 @@
     <tr><td>Browser speech synthesis</td><td>Vaani’s spoken replies, using the phone’s own Indian voices</td><td>Free, on device</td><td>Every reply is also shown as text. Open-source Indic TTS can be bundled later.</td></tr>
     <tr><td>Language understanding</td><td>Intents, names, amounts, follow-up questions, replies in three languages</td><td>Free (our own Python code)</td><td>No outside dependency. An LLM could be added later as an optional upgrade, never as a requirement.</td></tr>
     <tr><td>Voice signatures</td><td>Recording (MediaRecorder), SHA-256 hash chain, SQLite storage</td><td>Free</td><td>No outside dependency. Standard cryptography, works offline.</td></tr>
-    <tr><td>WhatsApp</td><td>Reminders, receipts, sharing the voice proof (wa.me links and the phone’s share sheet)</td><td>Free</td><td>Falls back to SMS or copy-paste. We do not use the paid WhatsApp Business API.</td></tr>
+    <tr><td>UPI payment links</td><td>“Pay by UPI” on the customer’s khata page (standard upi://pay deep link; opens GPay, PhonePe, Paytm, BHIM)</td><td>Free</td><td>No payment gateway in the loop, so nothing to switch off. The UPI ID is also shown to copy. Automatic payment matching would need a gateway later.</td></tr>
+    <tr><td>WhatsApp</td><td>Payment reminders with the khata link, receipts, voice proof (wa.me links, one tap each)</td><td>Free</td><td>Falls back to SMS or copy-paste. Fully automatic sending would need the paid WhatsApp Business API; we don’t depend on it.</td></tr>
     <tr><td>Hosting</td><td>One Docker container (FastAPI and the web app); one SQLite file per shop; web app also on GitHub Pages</td><td>One small server</td><td>Portable to any cloud or a shop’s own PC. Shops are separate files, so they can be moved or split across servers.</td></tr>
   </table>
   <div class="foot"><span>Biggest single risk: speech quality on low-end phones. Mitigation: typing fallback today, on-device models next.</span><span>5</span></div>
@@ -170,7 +175,7 @@
     <div class="card good">
       <h3>Grow through the customers (month 3–6)</h3>
       <ul>
-        <li>Every WhatsApp reminder, receipt and voice proof carries “Sent with Vaani”.</li>
+        <li>Every reminder the customer receives opens a khata page that says “VyaparVaani”, so customers who own shops see it working.</li>
         <li>Wholesale customers are shopkeepers too, so each signed udhar shows Vaani to a new shop.</li>
         <li>Partner with vyapari mandals (trader associations) and distributors’ salesmen who visit shops weekly.</li>
       </ul>
@@ -185,7 +190,7 @@
     </div>
   </div>
   <div class="grid2" style="margin-top:5mm">
-    <div class="card"><h3>What we measure</h3><p>Weekly active shops · entries made by voice · share of udhar that is voice-signed · money collected after reminders · disputes resolved with a played proof.</p></div>
+    <div class="card"><h3>What we measure</h3><p><b>Money collected after reminders</b> · days from udhar to payment · customers who open their khata link · weekly active shops · entries made by voice.</p></div>
     <div class="card"><h3>For the finale</h3><p>On-device speech for weak networks, more languages (Marathi, Tamil), scheduled reminders with UPI pay links, multi-device sync, and a pilot with real shops.</p></div>
   </div>
   <div class="foot"><span>VyaparVaani · github.com/NandaniRamoliya/vyapar-vaani</span><span>6</span></div>

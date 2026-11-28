@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
 from app.config import settings
 from app.database.platform import init_platform
-from app.routers import voice, orders, customers, reminders, dashboard, settings_router, khata, signatures, auth, admin
+from app.routers import voice, orders, customers, reminders, dashboard, settings_router, khata, signatures, auth, admin, shop, public
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -38,6 +38,8 @@ app.add_middleware(
 # Mount API Routers
 app.include_router(auth.router)
 app.include_router(admin.router)
+app.include_router(shop.router)
+app.include_router(public.router)
 app.include_router(dashboard.router)
 app.include_router(voice.router)
 app.include_router(orders.router)
