@@ -1,5 +1,8 @@
 # Contributing
 
+The full walkthrough (running, adding phrases and intents, data, debugging) is in the
+[Developer guide](docs/DEVELOPER_GUIDE.md).
+
 ## Setup
 
 ```bash

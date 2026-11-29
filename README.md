@@ -9,7 +9,7 @@
 | 🌐 Live demo | https://vyapar-vaani-u86q.onrender.com (free server: the first load after a quiet spell can take about a minute) |
 | 🚀 Run it | `docker compose up --build` → http://localhost:3000 |
 | 🔑 Demo | Shop login (`/`): tap **Cloth shop** or **Kirana store**, or `nandani` / `nandani@123`, `patel` / `patel@123` · Admin login (`/#/admin`): `admin` / `admin@123` |
-| 📚 Docs | [User guide](docs/USER_GUIDE.md) · [Admin guide](docs/ADMIN_GUIDE.md) · [Deployment](docs/DEPLOYMENT.md) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Security](docs/SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) |
+| 📚 Docs | [Project context](docs/PROJECT_CONTEXT.md) · [User guide](docs/USER_GUIDE.md) · [Developer guide](docs/DEVELOPER_GUIDE.md) · [Admin guide](docs/ADMIN_GUIDE.md) · [Deployment](docs/DEPLOYMENT.md) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Security](docs/SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) |
 | 📊 Pitch deck | [pitch_deck.pdf](pitch_deck.pdf) |
 
 ---
