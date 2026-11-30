@@ -133,13 +133,22 @@ export const VoiceAgent: React.FC<Props> = ({ language, onLanguageChange, onRefr
   const handledRef = useRef<Set<string>>(new Set());
   const retryRef = useRef(0);
   const busyRef = useRef(false);
-  const greetedRef = useRef(false);
+  const greetedRef = useRef(messages.length > 1);
   const feedEndRef = useRef<HTMLDivElement>(null);
   const proofRefs = useRef<Record<string, ProofPlayerHandle | null>>({});
   const settingsRef = useRef({ muted, handsFree, language });
   useEffect(() => {
     settingsRef.current = { muted, handsFree, language };
   }, [muted, handsFree, language]);
+
+  // Clean up and immediately STOP listening/speaking when navigating away from Vaani
+  useEffect(() => {
+    return () => {
+      voice.cancelListening();
+      voice.stopSpeaking();
+      convoRef.current = false;
+    };
+  }, []);
 
   // Re-greet in the newly chosen language (only while the conversation is still fresh)
   useEffect(() => {
@@ -244,7 +253,17 @@ export const VoiceAgent: React.FC<Props> = ({ language, onLanguageChange, onRefr
     setThinking(true);
     const started = Date.now();
     try {
-      const res = await api.processVoice(text, settingsRef.current.language, false, ctxRef.current, getAutoLanguage());
+      // Send last 5 conversation messages in context so backend understands multi-turn context
+      const last5 = messages.slice(-5).map((m) => ({
+        from: m.from,
+        text: m.text,
+        customer: m.khata?.customer_name || m.receipt?.customer_name,
+      }));
+      const enrichedCtx: AgentContext = {
+        ...ctxRef.current,
+        recent_messages: last5,
+      };
+      const res = await api.processVoice(text, settingsRef.current.language, false, enrichedCtx, getAutoLanguage());
       await sleep(Math.max(0, 420 - (Date.now() - started))); // a natural beat before answering
       setThinking(false);
       ctxRef.current = res.context || {};
@@ -453,7 +472,7 @@ export const VoiceAgent: React.FC<Props> = ({ language, onLanguageChange, onRefr
     const kind = pendingRef.current ? 'confirm' : ctxRef.current.pending ? 'answer' : null;
     convoRef.current = true;
     missRef.current = 0;
-    if (!greetedRef.current && !muted && !pendingRef.current) {
+    if (!greetedRef.current && !muted && !pendingRef.current && messages.length <= 1) {
       greetedRef.current = true;
       const hello = { 'en-IN': 'Namaste ji, tell me.', 'hi-IN': 'नमस्ते जी, बोलिए।', 'gu-IN': 'નમસ્તે જી, બોલો.' }[language];
       voice.speak(hello, language, () => listen(kind));

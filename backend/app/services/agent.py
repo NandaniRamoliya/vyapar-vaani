@@ -161,6 +161,21 @@ class VoiceAgent:
                 data.clear()
                 data["customer_name"] = known
 
+        # Carry customer or intent context from recent messages if not explicitly named
+        if not data.get("customer_name") and intent in NAME_INTENTS:
+            # Check last_customer in ctx or recent_messages
+            last_cust = ctx.get("last_customer")
+            if not last_cust and ctx.get("recent_messages"):
+                for m in reversed(ctx.get("recent_messages")[-5:]):
+                    c = m.get("customer") or best_name_match(m.get("text", ""), customers)
+                    if c:
+                        last_cust = c
+                        break
+            if last_cust:
+                # If pronouns used or incomplete context like "kitna baaki hai" or "500 jama"
+                if _contains_any(text.lower(), text, PRONOUNS) or not data.get("customer_name"):
+                    data["customer_name"] = last_cust
+
         if intent in NAME_INTENTS or intent == "create_reminder":
             known = best_name_match(text, customers)
             if known:
@@ -225,6 +240,11 @@ class VoiceAgent:
             data.update({"customer_id": row["id"], "customer_name": row["name"], "phone": row["phone"] or "",
                          "is_new_customer": False})
         else:
+            if intent == "record_payment":
+                # Cannot record a payment received from someone who doesn't exist in customer records!
+                result["confirmation_required"] = False
+                result["spoken_response"] = say("customer_not_found_payment", language, name=data["customer_name"])
+                return
             current = 0.0
             data.update({"is_new_customer": True})
         new = current + (amount if intent == "add_udhar" else -amount)

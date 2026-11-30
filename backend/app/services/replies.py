@@ -45,6 +45,14 @@ T: dict[str, dict[str, list[str]]] = {
         "gu": ["{name} પાસેથી {amt} મળ્યા. બાકી {new} રહેશે. જમા કરી દઉં?",
                "{name} એ {amt} આપ્યા, હવે {new} બાકી. બરાબર?"],
     },
+    "customer_not_found_payment": {
+        "en": ["{name} is not in your customer list yet, so how can we record a payment received? Please check the name or add them first.",
+               "I couldn't find {name} in your khata. Without an existing customer, payment cannot be received."],
+        "hi": ["{name} नाम का कोई ग्राहक नहीं मिला, तो मिले हुए पैसे कैसे जमा करें? पहले ग्राहक का नाम जाँच लें।",
+               "खाते में {name} नहीं मिले। बिना ग्राहक खाते के जमा दर्ज नहीं हो सकता।"],
+        "gu": ["{name} નામના કોઈ ગ્રાહક મળ્યા નથી, તો જમા રકમ ક્યાં લખવી? પહેલા ગ્રાહકનું નામ ચકાસો.",
+               "ખાતામાં {name} મળ્યા નથી. ગ્રાહક વગર જમા રકમ નોંધાઈ ન શકે."],
+    },
     "new_customer_note": {
         "en": ["{name} is a new customer, I'll add them. "],
         "hi": ["{name} नए ग्राहक हैं, मैं जोड़ दूँगी। "],

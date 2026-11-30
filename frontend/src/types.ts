@@ -108,6 +108,7 @@ export interface AgentContext {
   last_customer?: string | null;
   pending?: { intent: string; data: Record<string, any>; missing: string[] } | null;
   last_action?: { type: 'ledger' | 'order'; id: string } | null;
+  recent_messages?: Array<{ from: string; text: string; customer?: string }>;
 }
 
 export interface VoiceSignature {
