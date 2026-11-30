@@ -121,6 +121,20 @@ export function useVoice({ language, onFinalTranscript, onNoSpeech }: UseVoiceOp
       abortRecognition();
       hasSubmittedRef.current = false;
 
+      // Ensure browser mic permission is requested on tap if not already granted
+      try {
+        if (navigator.mediaDevices?.getUserMedia) {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          stream.getTracks().forEach((track) => track.stop());
+        }
+      } catch (permErr: any) {
+        if (permErr?.name === 'NotAllowedError' || permErr?.name === 'PermissionDeniedError') {
+          setError('mic-blocked');
+          setIsListening(false);
+          return;
+        }
+      }
+
       try {
         const rec = new SR();
         rec.continuous = !IS_MOBILE;
