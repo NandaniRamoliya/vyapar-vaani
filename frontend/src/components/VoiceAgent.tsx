@@ -168,14 +168,18 @@ export const VoiceAgent: React.FC<Props> = ({ language, onLanguageChange, onRefr
   const voice = useVoice({ language, onFinalTranscript: heard, onNoSpeech: noSpeech });
   const { isListening, isSpeaking, interimTranscript, error: voiceError } = voice;
 
-  // Clean up and immediately STOP listening/speaking when navigating away from Vaani
+  // Keep latest voice instance in a ref for safe unmount cleanup without re-triggering effects
+  const voiceRef = useRef(voice);
+  voiceRef.current = voice;
+
+  // Clean up and immediately STOP listening/speaking ONLY when navigating away from Vaani (unmount)
   useEffect(() => {
     return () => {
-      voice.cancelListening();
-      voice.stopSpeaking();
+      voiceRef.current.cancelListening();
+      voiceRef.current.stopSpeaking();
       convoRef.current = false;
     };
-  }, [voice]);
+  }, []);
 
   // Re-greet in the newly chosen language (only while the conversation is still fresh)
   useEffect(() => {
@@ -471,13 +475,8 @@ export const VoiceAgent: React.FC<Props> = ({ language, onLanguageChange, onRefr
     const kind = pendingRef.current ? 'confirm' : ctxRef.current.pending ? 'answer' : null;
     convoRef.current = true;
     missRef.current = 0;
-    if (!greetedRef.current && !muted && !pendingRef.current && messages.length <= 1) {
-      greetedRef.current = true;
-      const hello = { 'en-IN': 'Namaste ji, tell me.', 'hi-IN': 'नमस्ते जी, बोलिए।', 'gu-IN': 'નમસ્તે જી, બોલો.' }[language];
-      voice.speak(hello, language, () => listen(kind));
-      return;
-    }
     greetedRef.current = true;
+    // Open the mic immediately on direct user tap
     listen(kind);
   };
 
