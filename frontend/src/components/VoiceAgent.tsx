@@ -141,26 +141,6 @@ export const VoiceAgent: React.FC<Props> = ({ language, onLanguageChange, onRefr
     settingsRef.current = { muted, handsFree, language };
   }, [muted, handsFree, language]);
 
-  // Clean up and immediately STOP listening/speaking when navigating away from Vaani
-  useEffect(() => {
-    return () => {
-      voice.cancelListening();
-      voice.stopSpeaking();
-      convoRef.current = false;
-    };
-  }, []);
-
-  // Re-greet in the newly chosen language (only while the conversation is still fresh)
-  useEffect(() => {
-    setMessages((prev) => (prev.length === 1 && prev[0].id === 'welcome' ? [{ ...prev[0], text: LANGS[language].ui.welcome }] : prev));
-  }, [language]);
-
-  const recorder = useRecorder();
-
-  useEffect(() => {
-    saveChat({ messages: messages.slice(-50), resolved, ctx: { ...ctxRef.current, pending: ctxRef.current.pending } });
-  }, [messages, resolved]);
-
   const heard = (text: string) => {
     setAwaiting(null);
     missRef.current = 0;
@@ -184,8 +164,27 @@ export const VoiceAgent: React.FC<Props> = ({ language, onLanguageChange, onRefr
     }
   };
 
+  const recorder = useRecorder();
   const voice = useVoice({ language, onFinalTranscript: heard, onNoSpeech: noSpeech });
   const { isListening, isSpeaking, interimTranscript, error: voiceError } = voice;
+
+  // Clean up and immediately STOP listening/speaking when navigating away from Vaani
+  useEffect(() => {
+    return () => {
+      voice.cancelListening();
+      voice.stopSpeaking();
+      convoRef.current = false;
+    };
+  }, [voice]);
+
+  // Re-greet in the newly chosen language (only while the conversation is still fresh)
+  useEffect(() => {
+    setMessages((prev) => (prev.length === 1 && prev[0].id === 'welcome' ? [{ ...prev[0], text: LANGS[language].ui.welcome }] : prev));
+  }, [language]);
+
+  useEffect(() => {
+    saveChat({ messages: messages.slice(-50), resolved, ctx: { ...ctxRef.current, pending: ctxRef.current.pending } });
+  }, [messages, resolved]);
 
   const phase: 'recording' | 'listening' | 'thinking' | 'speaking' | 'idle' = recorder.isRecording
     ? 'recording'
