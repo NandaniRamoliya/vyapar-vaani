@@ -3,7 +3,7 @@
 The whole story of VyaparVaani in one place: what it is, why it is built this way, where it is submitted, and
 what is left. Read this first if you are new to the project or picking it up later.
 
-*Last updated: 29 Nov 2026.*
+*Last updated: 30 Nov 2026 (Round 2 submission day).*
 
 ---
 
@@ -84,21 +84,21 @@ deleted.
 | GitHub | https://github.com/NandaniRamoliya/vyapar-vaani |
 | Pitch deck | [`pitch_deck.pdf`](../pitch_deck.pdf) (6 pages; problem p2, solution p3, users p4, dependencies p5, launch p6) |
 | Live link | https://vyapar-vaani-u86q.onrender.com |
-| YouTube demo | To be recorded (script below) |
+| YouTube demo | Recorded; uploading as Unlisted. Paste the `youtu.be` link once it plays in incognito. Title, description, tags and thumbnail: [`submission/youtube/`](../submission/youtube/README.md) |
 
 ### BUILD 2036 (TiE Global Summit 2026 Indore, on Hack2skill)
 
 - **Track:** The Rise of New India.
 - **Deck:** [`submission/VyaparVaani_Build2036_Deck.pdf`](../submission/VyaparVaani_Build2036_Deck.pdf), 15 slides
   on the BUILD 2036 template; team leader Nandani Ramoliya; live demo link on slide 13 is the Render URL.
-- **Still to add:** the demo video link on slide 13.
+- **Still to add:** the demo video link on slide 13 (same video as Round 2).
 - **If selected for the Top 10 (around 5 Dec):** visit 3–5 real shops, collect feedback and a letter of intent,
   use their real sentences as a new test set, practise a 3-minute pitch with a recorded backup.
 
 **Same project, two events:** check both rulebooks allow it, and say honestly in each what was built before and
 what was built during that event.
 
-### Demo video plan (under 3 minutes)
+### Demo video (recorded 30 Nov; this was the plan)
 
 1. Problem (20 s): udhar is easy to give and awkward to collect.
 2. Log in on the Render link with **Kirana store**; the home screen shows "To collect ₹…".
@@ -118,6 +118,7 @@ Open the Render link a minute before recording: the free server sleeps after 15 
 | Live app | https://vyapar-vaani-u86q.onrender.com (Render, free plan, Docker) |
 | GitHub Pages | https://nandaniramoliya.github.io/vyapar-vaani/ works only after Settings → Pages → Source is **GitHub Actions** and the `API_BASE_URL` repository variable points to the Render URL |
 | Demo logins | Shop `nandani` / `nandani@123` (cloth), `patel` / `patel@123` (kirana); admin `admin` / `admin@123` at `/#/admin`. On Render the admin password is whatever `ADMIN_PASSWORD` is set to there |
+| YouTube kit | [`submission/youtube/`](../submission/youtube/README.md): title, description, tags, thumbnail |
 | Guides | [User](USER_GUIDE.md) · [Admin](ADMIN_GUIDE.md) · [Developer](DEVELOPER_GUIDE.md) · [Architecture](ARCHITECTURE.md) · [API](API.md) · [Deployment](DEPLOYMENT.md) · [Security](SECURITY.md) |
 
 ## 8. Current state
@@ -142,15 +143,27 @@ with admin; installable app; Docker; CI.
 
 ## 9. To do
 
+**Round 2 checklist status (30 Nov):**
+
+| Item | Status |
+|---|---|
+| Public GitHub repo, Docker one-command start, no secret keys | ✅ Done (`main`) |
+| Pitch deck PDF (`pitch_deck.pdf`) | ✅ Ready |
+| Live link (Render) | ✅ Deployed; check on a phone before submitting |
+| YouTube demo | ⏳ Uploading; link pending |
+| Form submitted | ⬜ After the video link works |
+
 **Before the Round 2 deadline (30 Nov, 11:59 pm):**
-1. Record and upload the demo video (Unlisted is fine); test it in an incognito window.
+1. ~~Record the demo video~~ (done). ~~YouTube title, description, tags, thumbnail~~ (done, in `submission/youtube/`).
+   Finish the upload: Video elements → Next, Checks → Next, Visibility → **Unlisted** → Save; keep the tab open
+   until it completes, then test the link in an incognito window.
 2. Open the Render link on a phone: the app loads, **Kirana store** logs in, the admin login works.
 3. Submit the form with the answers above.
 
 **Housekeeping:**
 - Merge the working branch into `main`, then delete it, so the repo has one branch.
 - Set GitHub Pages to GitHub Actions, or rely on the Render link only.
-- Add the video link to the BUILD 2036 deck (slide 13) and to the README.
+- Add the video link to the BUILD 2036 deck (slide 13), the README, `submission/youtube/README.md` and this file.
 
 **Next for the product:**
 - Fix the "remind" phrasings found by the benchmark.
