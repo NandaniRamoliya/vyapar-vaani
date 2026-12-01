@@ -10,6 +10,8 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin@123}
       SEED_DEMO: ${SEED_DEMO:-true}
       CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_LIVE_MODEL: ${GEMINI_LIVE_MODEL:-gemini-3.8-live}
     volumes:
       - vaani-data:/data   # every shop's database + accounts survive restarts
     restart: unless-stopped

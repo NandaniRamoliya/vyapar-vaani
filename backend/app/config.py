@@ -39,6 +39,20 @@ class Settings(BaseModel):
     # Comma-separated origins allowed to call the API (e.g. your GitHub Pages site). "*" = any.
     CORS_ORIGINS: list[str] = [o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()]
 
+    # Gemini Live API (optional — app runs in Classic rule-based fallback mode when unset)
+    GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "").strip()
+    GEMINI_LIVE_MODEL: str = os.getenv("GEMINI_LIVE_MODEL", "gemini-3.8-live").strip()
+    GEMINI_LIVE_API_VERSION: str = os.getenv("GEMINI_LIVE_API_VERSION", "v1beta").strip()
+    GEMINI_LIVE_VOICE: str = os.getenv("GEMINI_LIVE_VOICE", "Aoede").strip()
+
+    # Transaction safety & human-in-the-loop thresholds
+    LARGE_UDHAR_THRESHOLD: float = float(os.getenv("LARGE_UDHAR_THRESHOLD", "5000"))
+    DUPLICATE_WINDOW_SECONDS: int = int(os.getenv("DUPLICATE_WINDOW_SECONDS", "120"))
+
+    # Configurable cost assumptions for Live metrics (Gemini Live native audio estimate)
+    LIVE_COST_PER_TXN_USD: float = float(os.getenv("LIVE_COST_PER_TXN_USD", "0.008"))
+    USD_TO_INR: float = float(os.getenv("USD_TO_INR", "85.0"))
+
     @property
     def platform_db(self) -> str:
         return str(Path(self.DATA_DIR) / "platform.db")
