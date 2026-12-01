@@ -1,6 +1,7 @@
 import {
   DashboardStats, Order, Customer, Reminder, VoiceInteraction, VoiceProcessResult, LanguageCode,
   KhataSummary, CustomerLedger, LedgerEntry, LedgerEntryType, AgentContext, VoiceSignature, ChainCheck, TodaySummary, ShopProfile, PublicKhata,
+  LiveStatus, PendingApproval, LiveMetrics,
 } from '../types';
 import { localNowISO } from '../utils/i18n';
 import { apiFetch } from './auth';
@@ -260,6 +261,39 @@ export const api = {
   async getSettings(): Promise<any> {
     const res = await apiFetch(`${API_BASE}/settings`);
     const data = await res.json();
+    return data.data;
+  },
+
+  async getLiveStatus(): Promise<LiveStatus> {
+    const res = await apiFetch(`${API_BASE}/live/status`);
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error(data.detail || 'Could not fetch Live status');
+    return data.data;
+  },
+
+  async getLiveApprovals(status?: string): Promise<PendingApproval[]> {
+    const qs = status ? `?status=${encodeURIComponent(status)}` : '';
+    const res = await apiFetch(`${API_BASE}/live/approvals${qs}`);
+    const data = await res.json();
+    return data.data || [];
+  },
+
+  async resolveLiveApproval(approvalId: string, approved: boolean, language: LanguageCode = 'en-IN'): Promise<any> {
+    const res = await apiFetch(`${API_BASE}/live/approvals/${encodeURIComponent(approvalId)}/resolve`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ approved, language }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error(data.detail || 'Could not update approval');
+    return data.data;
+  },
+
+  async getLiveMetrics(costPerTxnUsd?: number): Promise<LiveMetrics> {
+    const qs = costPerTxnUsd !== undefined ? `?cost_per_txn_usd=${encodeURIComponent(String(costPerTxnUsd))}` : '';
+    const res = await apiFetch(`${API_BASE}/live/metrics${qs}`);
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error(data.detail || 'Could not fetch Live metrics');
     return data.data;
   },
 };

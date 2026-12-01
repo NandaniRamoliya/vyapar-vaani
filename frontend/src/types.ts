@@ -207,3 +207,62 @@ export interface PublicKhata {
   total_paid: number;
   entries: { date: string; type: 'credit' | 'payment'; amount: number; note: string; balance: number; voice_signed: boolean }[];
 }
+
+export interface LiveStatus {
+  configured: boolean;
+  model: string;
+  audio_in_hz: number;
+  audio_out_hz: number;
+  large_udhar_threshold: number;
+  duplicate_window_seconds: number;
+}
+
+export interface LiveToolStep {
+  id: string;
+  name: string;
+  args: Record<string, any>;
+  status: 'running' | 'pending_confirmation' | 'executed' | 'needs_owner_approval' | 'awaiting_owner_approval' | 'clarify' | 'ambiguous_customer' | 'customer_not_found' | 'undone' | 'cancelled_pending' | 'ready' | 'ok' | 'error' | string;
+  human_involved: boolean;
+  human_reason?: string | null;
+  result?: Record<string, any>;
+  timestamp: string;
+}
+
+export interface PendingApproval {
+  id: string;
+  action_type: 'udhar' | 'payment' | 'settle';
+  customer_id?: string | null;
+  customer_name: string;
+  amount: number;
+  note?: string;
+  reason: string;
+  status: 'pending' | 'approved' | 'rejected';
+  created_at: string;
+  resolved_at?: string | null;
+  flags?: { code: string; reason: string }[];
+}
+
+export interface LiveMetrics {
+  total_turns: number;
+  transactions_completed: number;
+  transactions_total: number;
+  pending_approvals: number;
+  human_interventions: number;
+  automation_rate_pct: number;
+  avg_latency_ms: number | null;
+  p95_latency_ms: number | null;
+  languages: Record<string, number>;
+  estimated_cost_per_txn_usd: number;
+  estimated_cost_per_txn_inr: number;
+  total_estimated_cost_usd: number;
+  total_estimated_cost_inr: number;
+  avg_duration_sec: number;
+  time_saved_sec_total: number;
+  time_saved_minutes: number;
+  assumptions: {
+    cost_per_txn_usd: number;
+    usd_to_inr: number;
+    manual_seconds_per_txn: number;
+  };
+  recent_turns: any[];
+}

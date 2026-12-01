@@ -19,11 +19,16 @@ import {
   ArrowRight,
   AlertCircle,
   MessageSquarePlus,
+  Radio,
+  PhoneOff,
+  Sparkles,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { AgentContext, LanguageCode, SignatureRequest, VoiceProcessResult, VoiceSignature } from '../types';
+import { AgentContext, LanguageCode, LiveStatus, SignatureRequest, VoiceProcessResult, VoiceSignature } from '../types';
 import { useVoice } from '../hooks/useVoice';
 import { useRecorder } from '../hooks/useRecorder';
+import { useGeminiLive } from '../hooks/useGeminiLive';
+import { WorkflowPanel } from './WorkflowPanel';
 import { api } from '../services/api';
 import { classifyConfirmation } from '../utils/confirmWords';
 import { LANGS, LANG_ORDER, getAutoLanguage } from '../utils/lang';
@@ -124,6 +129,53 @@ export const VoiceAgent: React.FC<Props> = ({ language, onLanguageChange, onRefr
   const [resolved, setResolved] = useState<Record<string, 'yes' | 'no' | 'expired'>>(saved?.resolved || {});
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [typed, setTyped] = useState('');
+  const [mode, setMode] = useState<'live' | 'classic'>(() => {
+    try {
+      return localStorage.getItem('vv_voice_mode') === 'classic' ? 'classic' : 'live';
+    } catch {
+      return 'live';
+    }
+  });
+  const [liveStatus, setLiveStatus] = useState<LiveStatus | null>(null);
+  const [liveTyped, setLiveTyped] = useState('');
+  const [liveKeyboardOpen, setLiveKeyboardOpen] = useState(false);
+
+  const live = useGeminiLive({ language, onTransactionDone: onRefreshData });
+
+  useEffect(() => {
+    api
+      .getLiveStatus()
+      .then((s) => {
+        setLiveStatus(s);
+        try {
+          const savedMode = localStorage.getItem('vv_voice_mode');
+          if (!savedMode && !s.configured) {
+            setMode('classic');
+          }
+        } catch {
+          /* ignore */
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const switchMode = (next: 'live' | 'classic') => {
+    if (next === mode) return;
+    if (next === 'classic') {
+      live.disconnect();
+    } else {
+      voice.cancelListening();
+      voice.stopSpeaking();
+      convoRef.current = false;
+      live.refreshMetricsAndApprovals();
+    }
+    setMode(next);
+    try {
+      localStorage.setItem('vv_voice_mode', next);
+    } catch {
+      /* ignore */
+    }
+  };
 
   const ctxRef = useRef<AgentContext>(saved?.ctx || {});
   const convoRef = useRef(false); // hands-free conversation in progress: reopen the mic after every reply
@@ -902,11 +954,63 @@ export const VoiceAgent: React.FC<Props> = ({ language, onLanguageChange, onRefr
         <div className="max-w-2xl mx-auto flex items-center gap-2">
           <div className={`w-10 h-10 rounded-2xl flex items-center justify-center text-white font-black shadow-md ${orbClass}`}>V</div>
           <div className="flex-1 min-w-0">
-            <p className="font-black text-slate-900 leading-tight">Vaani</p>
-            <p className="text-[11px] text-slate-500 truncate flex items-center gap-1">
-              <span className={`w-1.5 h-1.5 rounded-full ${phase === 'idle' ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'}`} />
-              {phase === 'idle' ? `${SHOP_NAME} · ${L.ui.ready}` : status}
+            <p className="font-black text-slate-900 leading-tight flex items-center gap-1.5">
+              Vaani
+              {mode === 'live' && (
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 inline-flex items-center gap-0.5">
+                  <Sparkles className="w-2.5 h-2.5" /> Live
+                </span>
+              )}
             </p>
+            <p className="text-[11px] text-slate-500 truncate flex items-center gap-1">
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  mode === 'live'
+                    ? live.status === 'ready'
+                      ? 'bg-emerald-500 animate-pulse'
+                      : live.status === 'connecting'
+                        ? 'bg-amber-500 animate-pulse'
+                        : 'bg-slate-400'
+                    : phase === 'idle'
+                      ? 'bg-emerald-500'
+                      : 'bg-amber-500 animate-pulse'
+                }`}
+              />
+              {mode === 'live'
+                ? live.status === 'ready'
+                  ? live.aiSpeaking
+                    ? 'Vaani speaking (tap to interrupt)'
+                    : 'Live native audio connected'
+                  : live.status === 'connecting'
+                    ? 'Connecting to Gemini Live…'
+                    : liveStatus?.configured === false
+                      ? 'GEMINI_API_KEY not set'
+                      : `${SHOP_NAME} · Talk to Vaani (Live)`
+                : phase === 'idle'
+                  ? `${SHOP_NAME} · ${L.ui.ready}`
+                  : status}
+            </p>
+          </div>
+          {/* Live vs Fallback mode toggle */}
+          <div className="flex rounded-xl bg-slate-100 p-0.5 text-[11px] font-bold" role="group" aria-label="Voice mode">
+            <button
+              onClick={() => switchMode('live')}
+              aria-pressed={mode === 'live'}
+              className={`h-8 px-2.5 rounded-lg flex items-center gap-1 cursor-pointer ${
+                mode === 'live' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600'
+              }`}
+            >
+              <Radio className="w-3 h-3" /> Live
+            </button>
+            <button
+              onClick={() => switchMode('classic')}
+              aria-pressed={mode === 'classic'}
+              className={`h-8 px-2.5 rounded-lg cursor-pointer ${
+                mode === 'classic' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+              }`}
+            >
+              Fallback
+            </button>
           </div>
           <div className="flex md:hidden rounded-xl bg-slate-100 p-0.5" role="group" aria-label="Language">
             {LANG_ORDER.map((code) => (
@@ -920,14 +1024,202 @@ export const VoiceAgent: React.FC<Props> = ({ language, onLanguageChange, onRefr
               </button>
             ))}
           </div>
-          <button onClick={newChat} aria-label="New conversation" title="New conversation" className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 cursor-pointer">
-            <MessageSquarePlus className="w-5 h-5" />
-          </button>
-          <button onClick={() => setMuted(!muted)} aria-label={muted ? 'Unmute' : 'Mute'} className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-600 hover:bg-slate-100 cursor-pointer">
-            {muted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+          {mode === 'classic' && (
+            <button onClick={newChat} aria-label="New conversation" title="New conversation" className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 cursor-pointer">
+              <MessageSquarePlus className="w-5 h-5" />
+            </button>
+          )}
+          <button
+            onClick={() => (mode === 'live' ? live.setMuted(!live.muted) : setMuted(!muted))}
+            aria-label={(mode === 'live' ? live.muted : muted) ? 'Unmute' : 'Mute'}
+            className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-600 hover:bg-slate-100 cursor-pointer"
+          >
+            {(mode === 'live' ? live.muted : muted) ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
           </button>
         </div>
       </div>
+
+      {mode === 'live' ? (
+        <>
+          <div className="flex-1 min-h-0 overflow-y-auto px-3 py-4">
+            <div className="max-w-2xl mx-auto space-y-3">
+              {liveStatus && !liveStatus.configured && (
+                <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-900 flex items-center justify-between gap-2">
+                  <div>
+                    <p className="font-black">Gemini Live API key not configured on server</p>
+                    <p className="mt-0.5 text-amber-800">
+                      Set <code className="font-mono bg-amber-100 px-1 rounded">GEMINI_API_KEY</code> in{' '}
+                      <code className="font-mono">backend/.env</code> to enable native audio, or use Classic Fallback.
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => switchMode('classic')}
+                    className="shrink-0 h-9 px-3 rounded-xl bg-amber-600 text-white font-bold cursor-pointer"
+                  >
+                    Use Fallback
+                  </button>
+                </div>
+              )}
+
+              <WorkflowPanel
+                transcripts={live.transcripts}
+                steps={live.steps}
+                pendingApprovals={live.pendingApprovals}
+                signatureRequest={live.signatureRequest}
+                whatsappAction={live.whatsappAction}
+                lastLatencyMs={live.lastLatencyMs}
+                avgSessionLatencyMs={live.avgSessionLatencyMs}
+                metrics={live.metrics}
+                language={language}
+                onResolveApproval={live.resolveApproval}
+                onDismissWhatsapp={() => live.setWhatsappAction(null)}
+                onSignatureDone={() => {
+                  live.setSignatureRequest(null);
+                  onRefreshData?.();
+                }}
+                onSkipSignature={() => live.setSignatureRequest(null)}
+                recorder={recorder}
+                onRefreshMetrics={live.refreshMetricsAndApprovals}
+              />
+            </div>
+          </div>
+
+          {/* Live Dock */}
+          <div className="shrink-0 bg-white/90 backdrop-blur border-t border-slate-200/70 pt-2 pb-3">
+            <div className="max-w-2xl mx-auto">
+              {live.status === 'ready' && (
+                <div className="flex gap-2 overflow-x-auto px-3 pb-2 no-scrollbar">
+                  {L.chips.slice(0, 6).map((c) => (
+                    <button
+                      key={c.text}
+                      onClick={() => live.sendText(c.text)}
+                      className="shrink-0 h-8 px-3 rounded-full border border-slate-200 bg-white text-xs font-semibold text-slate-700 active:bg-indigo-50 cursor-pointer"
+                    >
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {live.error && (
+                <p className="mx-3 mb-2 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" /> {live.error}
+                </p>
+              )}
+
+              {liveKeyboardOpen && live.status === 'ready' && (
+                <div className="mx-3 mb-2 flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3">
+                  <input
+                    autoFocus
+                    value={liveTyped}
+                    onChange={(e) => setLiveTyped(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && liveTyped.trim()) {
+                        live.sendText(liveTyped);
+                        setLiveTyped('');
+                      }
+                    }}
+                    placeholder="Send text into Live session (e.g. Rahul ko 500 udhar)"
+                    className="flex-1 h-11 bg-transparent text-sm focus:outline-none"
+                  />
+                  <button
+                    onClick={() => {
+                      if (liveTyped.trim()) {
+                        live.sendText(liveTyped);
+                        setLiveTyped('');
+                      }
+                    }}
+                    className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center cursor-pointer"
+                    aria-label="Send"
+                  >
+                    <Send className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+
+              <div className="px-6 flex items-center justify-between">
+                <button
+                  onClick={() => setLiveKeyboardOpen(!liveKeyboardOpen)}
+                  disabled={live.status !== 'ready'}
+                  aria-label="Keyboard"
+                  className={`w-12 h-12 rounded-2xl flex items-center justify-center cursor-pointer disabled:opacity-40 ${
+                    liveKeyboardOpen ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  <Keyboard className="w-5 h-5" />
+                </button>
+
+                <div className="flex flex-col items-center">
+                  <button
+                    onClick={() => {
+                      if (live.status === 'ready') {
+                        if (live.aiSpeaking) live.bargeIn();
+                        else live.disconnect();
+                      } else if (live.status !== 'connecting') {
+                        live.connectAndTalk();
+                      }
+                    }}
+                    style={
+                      live.micActive && !live.aiSpeaking
+                        ? { transform: `scale(${1 + Math.min(0.22, live.micLevel * 0.22)})` }
+                        : undefined
+                    }
+                    className={`relative w-20 h-20 rounded-full text-white flex items-center justify-center shadow-2xl transition-transform active:scale-95 cursor-pointer ${
+                      live.status === 'ready'
+                        ? live.aiSpeaking
+                          ? 'bg-gradient-to-br from-amber-500 to-orange-600 shadow-amber-500/40'
+                          : 'bg-gradient-to-br from-emerald-500 to-teal-600 shadow-emerald-500/50'
+                        : live.status === 'connecting'
+                          ? 'bg-indigo-400'
+                          : 'bg-gradient-to-br from-indigo-500 via-violet-600 to-fuchsia-600 shadow-indigo-500/50'
+                    }`}
+                  >
+                    {live.status === 'ready' && !live.aiSpeaking && (
+                      <span className="absolute inset-0 rounded-full bg-current opacity-20 animate-ping" />
+                    )}
+                    {live.status === 'connecting' ? (
+                      <Loader2 className="w-8 h-8 animate-spin" />
+                    ) : live.aiSpeaking ? (
+                      <span className="flex items-end gap-1 h-8">
+                        {[0.1, 0.3, 0.5, 0.2, 0.4].map((d, i) => (
+                          <span
+                            key={i}
+                            className="w-1.5 h-full bg-white rounded-full soundwave-bar"
+                            style={{ animationDelay: `${d}s` }}
+                          />
+                        ))}
+                      </span>
+                    ) : live.status === 'ready' ? (
+                      <Mic className="w-9 h-9" />
+                    ) : (
+                      <Radio className="w-9 h-9" />
+                    )}
+                  </button>
+                  <p className="mt-1.5 text-[11px] font-semibold text-slate-500 h-4">
+                    {live.status === 'connecting'
+                      ? 'Connecting…'
+                      : live.aiSpeaking
+                        ? 'Tap to interrupt Vaani'
+                        : live.status === 'ready'
+                          ? 'Listening live (16kHz PCM)'
+                          : 'Talk to Vaani (Live)'}
+                  </p>
+                </div>
+
+                <button
+                  onClick={live.disconnect}
+                  disabled={live.status !== 'ready' && live.status !== 'connecting'}
+                  aria-label="End live call"
+                  className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center cursor-pointer disabled:opacity-40"
+                >
+                  <PhoneOff className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </>
+      ) : (
+        <>
 
       {/* Conversation */}
       <div className="flex-1 min-h-0 overflow-y-auto px-3 py-4">
@@ -1044,6 +1336,8 @@ export const VoiceAgent: React.FC<Props> = ({ language, onLanguageChange, onRefr
           </div>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 };

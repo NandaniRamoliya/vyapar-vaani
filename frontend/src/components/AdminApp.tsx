@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Store, Users, IndianRupee, Mic, ShieldCheck, Plus, X, LogOut, KeyRound, Pause, Play, Copy, Check, MessageCircle, Loader2 } from 'lucide-react';
+import { Store, Users, IndianRupee, Mic, ShieldCheck, Plus, X, LogOut, KeyRound, Pause, Play, Copy, Check, MessageCircle, Loader2, Zap, Cpu } from 'lucide-react';
 import { adminApi, AdminOverview, AdminShop } from '../services/admin';
 import { changePassword, getSession, logout } from '../services/auth';
 import { formatINR, openWhatsApp } from '../utils/whatsapp';
@@ -129,6 +129,38 @@ export const AdminApp: React.FC = () => {
             </div>
           ))}
         </div>
+
+        {overview && (
+          <section className="bg-white rounded-3xl border border-slate-200 p-4">
+            <div className="flex items-center gap-2 mb-3">
+              <Zap className="w-4 h-4 text-amber-500" />
+              <h2 className="font-black text-sm text-slate-900">Gemini Live Voice Telemetry</h2>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="rounded-2xl bg-slate-50 p-3">
+                <p className="text-[11px] font-semibold text-slate-500">Avg Turn Latency</p>
+                <p className="text-xl font-black text-slate-900">
+                  {overview.avg_latency_ms !== null && overview.avg_latency_ms !== undefined ? `${overview.avg_latency_ms} ms` : '—'}
+                </p>
+              </div>
+              <div className="rounded-2xl bg-slate-50 p-3">
+                <p className="text-[11px] font-semibold text-slate-500">Live Transactions</p>
+                <p className="text-xl font-black text-emerald-700">{overview.live_transactions ?? 0}</p>
+                <p className="text-[10px] text-slate-400">{overview.live_turns ?? 0} live turns</p>
+              </div>
+              <div className="rounded-2xl bg-slate-50 p-3">
+                <p className="text-[11px] font-semibold text-slate-500">Automation Rate</p>
+                <p className="text-xl font-black text-indigo-700">{overview.automation_rate_pct ?? 100}%</p>
+                <p className="text-[10px] text-slate-400">{overview.pending_approvals ?? 0} pending approvals</p>
+              </div>
+              <div className="rounded-2xl bg-slate-50 p-3">
+                <p className="text-[11px] font-semibold text-slate-500 flex items-center gap-1"><Cpu className="w-3 h-3" /> Est. Cost / Txn</p>
+                <p className="text-xl font-black text-slate-900">${overview.estimated_cost_per_txn_usd ?? 0.008}</p>
+                <p className="text-[10px] text-slate-400">Total ${overview.total_estimated_cost_usd ?? 0}</p>
+              </div>
+            </div>
+          </section>
+        )}
 
         {creds && (
           <div className="rounded-3xl bg-emerald-50 border-2 border-emerald-300 p-4" role="status">

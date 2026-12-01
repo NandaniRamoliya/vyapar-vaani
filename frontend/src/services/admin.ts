@@ -17,6 +17,12 @@ export interface AdminShop {
     voice_commands: number;
     voice_signatures: number;
     last_activity: string | null;
+    live_turns?: number;
+    live_transactions?: number;
+    avg_latency_ms?: number | null;
+    automation_rate_pct?: number;
+    estimated_cost_usd?: number;
+    pending_approvals?: number;
   };
 }
 
@@ -27,6 +33,13 @@ export interface AdminOverview {
   outstanding: number;
   voice_commands: number;
   voice_signatures: number;
+  live_turns?: number;
+  live_transactions?: number;
+  avg_latency_ms?: number | null;
+  automation_rate_pct?: number;
+  total_estimated_cost_usd?: number;
+  estimated_cost_per_txn_usd?: number;
+  pending_approvals?: number;
 }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
