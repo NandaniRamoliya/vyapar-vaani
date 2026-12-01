@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
 from app.config import settings
 from app.database.platform import init_platform
-from app.routers import voice, orders, customers, reminders, dashboard, settings_router, khata, signatures, auth, admin, shop, public
+from app.routers import voice, orders, customers, reminders, dashboard, settings_router, khata, signatures, auth, admin, shop, public, live
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -48,6 +48,7 @@ app.include_router(reminders.router)
 app.include_router(settings_router.router)
 app.include_router(khata.router)
 app.include_router(signatures.router)
+app.include_router(live.router)
 
 @app.get("/api/health")
 def health_check():
