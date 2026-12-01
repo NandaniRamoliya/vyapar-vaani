@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.0 (Gemini Live Native Audio + Agentic Workflow)
+- **Gemini Live API integration (`google-genai`):** server-side WebSocket relay (`WS /ws/live`) proxying 16 kHz PCM browser audio to Gemini Live (`gemini-3.8-live`) and streaming 24 kHz native audio responses back, with `GEMINI_API_KEY` kept strictly on the server.
+- **AudioWorklet + Barge-in:** `public/pcm-processor.js` and `hooks/useGeminiLive.ts` capture 16 kHz Int16 PCM on desktop & mobile Chrome (HTTPS), play 24 kHz PCM gaplessly, and immediately clear playback on user interruption.
+- **8 Tool Declarations (`live_tools.py`):** `find_customer`, `propose_udhar`, `propose_payment`, `confirm_transaction`, `undo_last`, `list_dues`, `send_reminder`, `settle_balance` reusing `khata`, `indic`, `BusinessService`, and `profile`.
+- **Transaction Safety & Human-in-the-Loop:** propose -> spoken read-back -> confirm flow with spoken correction amendment, undo, ambiguous-name disambiguation, noise/low-confidence hold, duplicate-window & large-udhar `pending_approvals`, and automatic customer voice-signature trigger.
+- **Workflow Visibility & Metrics:** `WorkflowPanel.tsx`, `/api/live/metrics`, and `/#/admin` telemetry showing live transcript, tool call trace, human-needed flags, per-turn latency (ms), automation rate, time saved, and configurable cost/transaction.
+- **Mode Toggle & Demo Kit:** Live vs Classic Fallback toggle in `VoiceAgent.tsx`, `seed_demo_live.py`, `DEMO_SCRIPT.md`, and 10 new mocked Live pytest tests.
+
 ## 2.1.0 (Vaani collects your udhar)
 - Reframed around the real problem: collecting udhar. The home screen opens on "To collect ₹X from N customers".
 - **Remind everyone:** polite WhatsApp reminders in the shop's language with the amount and the customer's khata link; "last reminded" tracking.
