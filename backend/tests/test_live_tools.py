@@ -357,3 +357,51 @@ def test_websocket_live_auth_and_mocked_relay(monkeypatch):
     sc = shop_client()
     m = sc.get("/api/live/metrics").json()["data"]
     assert m["total_turns"] >= 1
+
+
+def test_list_customers_all_and_today_summary():
+    with shop_context(DEMO_SHOP):
+        exec_ = LiveToolExecutor(LiveSessionState(shop_id=DEMO_SHOP, shop_name="Nandani Textiles"))
+
+        # Demo shop has 4 customers: 3 with dues + Suresh Verma (settled ₹0)
+        all_res = exec_.execute("list_customers", {"filter": "all"})
+        assert all_res["status"] == "ok"
+        assert all_res["total_customers"] == 4
+        assert all_res["customers_with_dues"] == 3
+        assert all_res["settled_customers"] == 1
+        names = {c["customer_name"] for c in all_res["customers"]}
+        assert "Suresh Verma" in names
+
+        settled_only = exec_.execute("list_customers", {"filter": "settled"})
+        assert [c["customer_name"] for c in settled_only["customers"]] == ["Suresh Verma"]
+
+        today = exec_.execute("get_today_summary", {})
+        assert today["status"] == "ok"
+        assert today["total_customers"] == 4
+        assert today["total_outstanding"] == 27500.0
+
+
+def test_overpayment_clears_due_and_creates_advance_and_udhar_uses_advance():
+    with shop_context(DEMO_SHOP):
+        exec_ = LiveToolExecutor(LiveSessionState(shop_id=DEMO_SHOP, shop_name="Nandani Textiles"))
+
+        # Anjali Gupta owes ₹4,000; she pays ₹10,000 (not blocked as large udhar)
+        prop = exec_.execute("propose_payment", {"customer_name": "Anjali Gupta", "amount": 10000})
+        assert prop["status"] == "pending_confirmation"
+        assert prop["due_cleared"] == 4000.0
+        assert prop["advance_credit"] == 6000.0
+        assert prop["balance_status"] == "advance"
+        assert "cleared" in prop["transition_summary"]
+        assert "advance" in prop["transition_summary"]
+
+        conf = exec_.execute("confirm_transaction", {})
+        assert conf["status"] == "executed"
+        assert conf["executed_result"]["balance"] == -6000.0
+        assert conf["advance_credit"] == 6000.0
+
+        # Next: Anjali takes ₹2,500 udhar -> covered from her ₹6,000 advance, ₹3,500 advance remains
+        u_prop = exec_.execute("propose_udhar", {"customer_name": "Anjali Gupta", "amount": 2500})
+        assert u_prop["balance_status"] == "advance"
+        assert u_prop["advance_credit"] == 3500.0
+        assert "existing advance" in u_prop["transition_summary"]
+

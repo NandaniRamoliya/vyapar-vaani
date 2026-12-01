@@ -4,6 +4,8 @@ import {
   AlertTriangle,
   BarChart3,
   Check,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Cpu,
   MessageCircle,
@@ -17,6 +19,7 @@ import {
 import { LanguageCode, LiveMetrics, LiveToolStep, PendingApproval, SignatureRequest } from '../types';
 import { LiveTranscriptItem, LiveWhatsAppAction } from '../hooks/useGeminiLive';
 import { formatINR } from '../utils/whatsapp';
+import { LANGS } from '../utils/lang';
 import { api } from '../services/api';
 
 interface Props {
@@ -77,10 +80,23 @@ export const WorkflowPanel: React.FC<Props> = ({
   recorder,
   onRefreshMetrics,
 }) => {
-  const [tab, setTab] = useState<'trace' | 'metrics'>('trace');
+  // Collapsed by default so shopkeepers see a clean conversation view;
+  // judges/developers can expand Trace or Metrics in one tap.
+  const [inspectorTab, setInspectorTab] = useState<'hidden' | 'trace' | 'metrics'>('hidden');
   const [sigStatus, setSigStatus] = useState<'ask' | 'recording' | 'saving' | 'done' | 'error'>('ask');
   const [sigError, setSigError] = useState<string | null>(null);
   const [customCost, setCustomCost] = useState<string>('0.008');
+
+  const toggleTab = (target: 'trace' | 'metrics') => {
+    if (inspectorTab === target) {
+      setInspectorTab('hidden');
+      return;
+    }
+    setInspectorTab(target);
+    if (target === 'metrics') {
+      onRefreshMetrics();
+    }
+  };
 
   const handleRecordSignature = async () => {
     if (!signatureRequest) return;
@@ -112,34 +128,32 @@ export const WorkflowPanel: React.FC<Props> = ({
 
   return (
     <div className="space-y-3">
-      {/* Latency & status bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-slate-900 text-white px-3.5 py-2.5 text-xs">
+      {/* Compact latency & inspector toggle bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-slate-900/95 text-white px-3.5 py-2 text-xs">
         <div className="flex items-center gap-2">
-          <Zap className="w-4 h-4 text-amber-400" />
-          <span className="font-bold">Response Latency:</span>
+          <Zap className="w-3.5 h-3.5 text-amber-400" />
+          <span className="font-semibold text-slate-300">Latency:</span>
           <span className="font-mono font-black text-emerald-400">
             {lastLatencyMs !== null ? `${Math.round(lastLatencyMs)} ms` : '—'}
           </span>
           {avgSessionLatencyMs !== null && (
-            <span className="text-slate-400 font-mono">(avg {avgSessionLatencyMs} ms)</span>
+            <span className="text-slate-400 font-mono text-[11px]">(avg {avgSessionLatencyMs} ms)</span>
           )}
         </div>
-        <div className="flex rounded-xl bg-white/10 p-0.5">
+        <div className="flex items-center gap-1 rounded-xl bg-white/10 p-0.5">
           <button
-            onClick={() => setTab('trace')}
+            onClick={() => toggleTab('trace')}
             className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 cursor-pointer ${
-              tab === 'trace' ? 'bg-white text-slate-900' : 'text-slate-300'
+              inspectorTab === 'trace' ? 'bg-white text-slate-900' : 'text-slate-200 hover:text-white'
             }`}
           >
             <Activity className="w-3.5 h-3.5" /> Trace ({steps.length})
+            {inspectorTab === 'trace' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
           </button>
           <button
-            onClick={() => {
-              setTab('metrics');
-              onRefreshMetrics();
-            }}
+            onClick={() => toggleTab('metrics')}
             className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 cursor-pointer ${
-              tab === 'metrics' ? 'bg-white text-slate-900' : 'text-slate-300'
+              inspectorTab === 'metrics' ? 'bg-white text-slate-900' : 'text-slate-200 hover:text-white'
             }`}
           >
             <BarChart3 className="w-3.5 h-3.5" /> Metrics
@@ -147,13 +161,126 @@ export const WorkflowPanel: React.FC<Props> = ({
         </div>
       </div>
 
+      {/* Expandable Agent Trace / Metrics Inspector */}
+      {inspectorTab === 'trace' && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs space-y-2 max-h-60 overflow-y-auto">
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-black uppercase text-slate-500 flex items-center gap-1">
+              <Cpu className="w-3.5 h-3.5 text-indigo-600" /> Agent Tool Trace (for judges & debugging)
+            </p>
+            <button onClick={() => setInspectorTab('hidden')} className="text-xs text-slate-400 hover:text-slate-700 cursor-pointer">
+              Hide
+            </button>
+          </div>
+          {steps.length === 0 ? (
+            <p className="text-xs text-slate-400 italic">Backend tool calls and safety checks appear here as you speak.</p>
+          ) : (
+            <div className="space-y-2 text-xs">
+              {[...steps].reverse().map((s) => (
+                <div key={s.id} className="rounded-xl border border-slate-100 bg-slate-50 p-2 space-y-1">
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="font-mono font-bold text-slate-900">{s.name}</span>
+                    <div className="flex items-center gap-1">
+                      {s.human_involved && (
+                        <span className="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px] flex items-center gap-0.5">
+                          <UserCheck className="w-3 h-3" /> Human
+                        </span>
+                      )}
+                      <span
+                        className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${
+                          STATUS_STYLE[s.status] || 'bg-slate-200 text-slate-700'
+                        }`}
+                      >
+                        {s.status}
+                      </span>
+                    </div>
+                  </div>
+                  <p className="font-mono text-[10px] text-slate-500 truncate">{JSON.stringify(s.args)}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {inspectorTab === 'metrics' && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-3">
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-black uppercase text-slate-500">Live Voice Metrics & ROI</p>
+            <button onClick={() => setInspectorTab('hidden')} className="text-xs text-slate-400 hover:text-slate-700 cursor-pointer">
+              Hide
+            </button>
+          </div>
+          {metrics ? (
+            <>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className="rounded-xl bg-slate-50 p-2.5">
+                  <p className="text-[10px] font-bold text-slate-500 uppercase">Avg Latency</p>
+                  <p className="text-lg font-black text-slate-900">
+                    {metrics.avg_latency_ms !== null ? `${metrics.avg_latency_ms} ms` : '—'}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-slate-50 p-2.5">
+                  <p className="text-[10px] font-bold text-slate-500 uppercase">Completed Txns</p>
+                  <p className="text-lg font-black text-emerald-700">{metrics.transactions_completed}</p>
+                </div>
+                <div className="rounded-xl bg-slate-50 p-2.5">
+                  <p className="text-[10px] font-bold text-slate-500 uppercase">Automation Rate</p>
+                  <p className="text-lg font-black text-indigo-700">{metrics.automation_rate_pct}%</p>
+                </div>
+                <div className="rounded-xl bg-slate-50 p-2.5">
+                  <p className="text-[10px] font-bold text-slate-500 uppercase">Est. Cost / Txn</p>
+                  <p className="text-lg font-black text-slate-900">
+                    ${metrics.estimated_cost_per_txn_usd}{' '}
+                    <span className="text-xs font-semibold text-slate-500">
+                      (₹{metrics.estimated_cost_per_txn_inr})
+                    </span>
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 border-t border-slate-100 pt-2.5">
+                <span className="flex items-center gap-1">
+                  <Clock className="w-3.5 h-3.5 text-emerald-600" />
+                  Time saved: <b>{metrics.time_saved_minutes} min</b> (vs {metrics.assumptions.manual_seconds_per_txn}s manual)
+                </span>
+                <span>
+                  Human interventions: <b>{metrics.human_interventions}</b> · Languages:{' '}
+                  <b>{Object.keys(metrics.languages).join(', ') || 'en-IN'}</b>
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 text-[11px] text-slate-500">
+                <span>Cost assumption ($/txn):</span>
+                <input
+                  type="number"
+                  step="0.001"
+                  min="0"
+                  value={customCost}
+                  onChange={(e) => setCustomCost(e.target.value)}
+                  className="w-20 h-7 px-2 rounded-lg border border-slate-300 font-mono text-xs text-slate-900"
+                />
+                <button
+                  onClick={() => onRefreshMetrics(parseFloat(customCost) || 0)}
+                  className="h-7 px-2.5 rounded-lg bg-slate-900 text-white font-bold cursor-pointer"
+                >
+                  Recalculate
+                </button>
+              </div>
+            </>
+          ) : (
+            <p className="text-xs text-slate-400">Loading Live metrics…</p>
+          )}
+        </div>
+      )}
+
       {/* Human-in-the-loop: Flagged Approvals */}
       {pendingApprovals.map((apr) => (
         <div key={apr.id} className="rounded-2xl border-2 border-rose-300 bg-rose-50 p-3.5 shadow-xs space-y-2">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2 text-rose-900 font-black text-xs uppercase">
               <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-              Needs Owner Approval (Human-in-the-Loop)
+              Needs Owner Approval
             </div>
             <span className="text-xs font-black text-rose-700">{formatINR(apr.amount)}</span>
           </div>
@@ -183,7 +310,7 @@ export const WorkflowPanel: React.FC<Props> = ({
         <div className="rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-3.5 shadow-xs space-y-2">
           <div className="flex items-center gap-2 text-emerald-900 font-black text-xs uppercase">
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            Customer Voice Proof Required ({formatINR(signatureRequest.amount)})
+            Customer Voice Proof ({formatINR(signatureRequest.amount)})
           </div>
           <p className="text-xs text-slate-600">Ask {signatureRequest.first_name} to say:</p>
           <p className="text-sm font-bold text-slate-900">“{signatureRequest.phrase}”</p>
@@ -248,135 +375,41 @@ export const WorkflowPanel: React.FC<Props> = ({
         </div>
       )}
 
-      {tab === 'trace' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {/* Live Transcript */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs flex flex-col max-h-72">
-            <p className="text-[11px] font-black uppercase text-slate-500 mb-2">Live Transcript</p>
-            <div className="flex-1 overflow-y-auto space-y-2 text-xs">
-              {transcripts.length === 0 ? (
-                <p className="text-slate-400 italic">Speak in Gujarati, Hindi, Hinglish, or English…</p>
-              ) : (
-                transcripts.map((t) => (
-                  <div
-                    key={t.id}
-                    className={`rounded-xl px-2.5 py-1.5 ${
-                      t.role === 'user'
-                        ? 'bg-indigo-50 text-indigo-950 ml-4'
-                        : t.role === 'system'
-                          ? 'bg-amber-50 text-amber-800 text-center text-[11px] font-semibold'
-                          : 'bg-slate-100 text-slate-800 mr-4'
-                    }`}
-                  >
-                    {t.role !== 'system' && (
-                      <span className="font-black mr-1">{t.role === 'user' ? 'You:' : 'Vaani:'}</span>
-                    )}
-                    <span>{t.text}</span>
-                  </div>
-                ))
-              )}
+      {/* Shopkeeper-friendly conversation feed */}
+      <div className="space-y-3 pt-1">
+        {transcripts.length === 0 ? (
+          <div className="flex flex-col items-start">
+            <div className="max-w-[85%] px-4 py-2.5 rounded-3xl rounded-bl-md bg-white text-slate-800 text-[15px] leading-snug shadow-sm border border-slate-100">
+              {LANGS[language].ui.welcome}
             </div>
           </div>
-
-          {/* Agent Actions / Tool Calls */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs flex flex-col max-h-72">
-            <p className="text-[11px] font-black uppercase text-slate-500 mb-2 flex items-center gap-1">
-              <Cpu className="w-3.5 h-3.5 text-indigo-600" /> Agent Tool Trace
-            </p>
-            <div className="flex-1 overflow-y-auto space-y-2 text-xs">
-              {steps.length === 0 ? (
-                <p className="text-slate-400 italic">Backend tool calls and safety checks appear here in real time.</p>
+        ) : (
+          transcripts.map((t) => (
+            <div
+              key={t.id}
+              className={`flex flex-col ${
+                t.role === 'user' ? 'items-end' : t.role === 'system' ? 'items-center' : 'items-start'
+              }`}
+            >
+              {t.role === 'system' ? (
+                <div className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-full px-3 py-1">
+                  {t.text}
+                </div>
               ) : (
-                [...steps].reverse().map((s) => (
-                  <div key={s.id} className="rounded-xl border border-slate-100 bg-slate-50 p-2 space-y-1">
-                    <div className="flex items-center justify-between gap-1.5">
-                      <span className="font-mono font-bold text-slate-900">{s.name}</span>
-                      <div className="flex items-center gap-1">
-                        {s.human_involved && (
-                          <span className="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px] flex items-center gap-0.5">
-                            <UserCheck className="w-3 h-3" /> Human
-                          </span>
-                        )}
-                        <span
-                          className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${
-                            STATUS_STYLE[s.status] || 'bg-slate-200 text-slate-700'
-                          }`}
-                        >
-                          {s.status}
-                        </span>
-                      </div>
-                    </div>
-                    <p className="font-mono text-[10px] text-slate-500 truncate">{JSON.stringify(s.args)}</p>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-3">
-          {metrics ? (
-            <>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <div className="rounded-xl bg-slate-50 p-2.5">
-                  <p className="text-[10px] font-bold text-slate-500 uppercase">Avg Latency</p>
-                  <p className="text-lg font-black text-slate-900">
-                    {metrics.avg_latency_ms !== null ? `${metrics.avg_latency_ms} ms` : '—'}
-                  </p>
-                </div>
-                <div className="rounded-xl bg-slate-50 p-2.5">
-                  <p className="text-[10px] font-bold text-slate-500 uppercase">Completed Txns</p>
-                  <p className="text-lg font-black text-emerald-700">{metrics.transactions_completed}</p>
-                </div>
-                <div className="rounded-xl bg-slate-50 p-2.5">
-                  <p className="text-[10px] font-bold text-slate-500 uppercase">Automation Rate</p>
-                  <p className="text-lg font-black text-indigo-700">{metrics.automation_rate_pct}%</p>
-                </div>
-                <div className="rounded-xl bg-slate-50 p-2.5">
-                  <p className="text-[10px] font-bold text-slate-500 uppercase">Est. Cost / Txn</p>
-                  <p className="text-lg font-black text-slate-900">
-                    ${metrics.estimated_cost_per_txn_usd}{' '}
-                    <span className="text-xs font-semibold text-slate-500">
-                      (₹{metrics.estimated_cost_per_txn_inr})
-                    </span>
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 border-t border-slate-100 pt-2.5">
-                <span className="flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5 text-emerald-600" />
-                  Time saved: <b>{metrics.time_saved_minutes} min</b> (vs {metrics.assumptions.manual_seconds_per_txn}s manual)
-                </span>
-                <span>
-                  Human interventions: <b>{metrics.human_interventions}</b> · Languages:{' '}
-                  <b>{Object.keys(metrics.languages).join(', ') || 'en-IN'}</b>
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2 text-[11px] text-slate-500">
-                <span>Cost assumption ($/txn):</span>
-                <input
-                  type="number"
-                  step="0.001"
-                  min="0"
-                  value={customCost}
-                  onChange={(e) => setCustomCost(e.target.value)}
-                  className="w-20 h-7 px-2 rounded-lg border border-slate-300 font-mono text-xs text-slate-900"
-                />
-                <button
-                  onClick={() => onRefreshMetrics(parseFloat(customCost) || 0)}
-                  className="h-7 px-2.5 rounded-lg bg-slate-900 text-white font-bold cursor-pointer"
+                <div
+                  className={`max-w-[85%] px-4 py-2.5 rounded-3xl text-[15px] leading-snug ${
+                    t.role === 'user'
+                      ? 'bg-indigo-600 text-white rounded-br-md'
+                      : 'bg-white text-slate-800 rounded-bl-md shadow-sm border border-slate-100'
+                  }`}
                 >
-                  Recalculate
-                </button>
-              </div>
-            </>
-          ) : (
-            <p className="text-xs text-slate-400">Loading Live metrics…</p>
-          )}
-        </div>
-      )}
+                  {t.text}
+                </div>
+              )}
+            </div>
+          ))
+        )}
+      </div>
     </div>
   );
 };

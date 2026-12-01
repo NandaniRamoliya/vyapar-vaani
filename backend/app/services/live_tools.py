@@ -30,6 +30,82 @@ def _now_str() -> str:
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 
+def describe_balance(balance: float) -> dict[str, Any]:
+    """Uniformly describe positive (due), zero (settled), or negative (advance/jama) balances."""
+    bal = round(float(balance), 2)
+    if bal > 0:
+        return {
+            "balance": bal,
+            "balance_status": "due",
+            "balance_inr": f"₹{format_inr(bal)}",
+            "balance_label": f"₹{format_inr(bal)} due (baaki)",
+            "advance_amount": 0.0,
+        }
+    if bal < 0:
+        adv = abs(bal)
+        return {
+            "balance": bal,
+            "balance_status": "advance",
+            "balance_inr": f"₹{format_inr(adv)} advance",
+            "balance_label": f"₹{format_inr(adv)} advance (jama)",
+            "advance_amount": adv,
+        }
+    return {
+        "balance": 0.0,
+        "balance_status": "settled",
+        "balance_inr": "₹0",
+        "balance_label": "₹0 settled (khata saaf)",
+        "advance_amount": 0.0,
+    }
+
+
+def explain_balance_transition(
+    prev_balance: float,
+    new_balance: float,
+    entry_type: str,
+    amount: float,
+) -> dict[str, Any]:
+    """Produce structured breakdown + plain explanation for any udhar/payment balance change."""
+    prev_b = round(float(prev_balance), 2)
+    new_b = round(float(new_balance), 2)
+    amt = round(float(amount), 2)
+    due_cleared = 0.0
+    advance_credit = max(0.0, -new_b)
+
+    if entry_type == "payment":
+        if prev_b > 0 and new_b < 0:
+            due_cleared = prev_b
+            summary = (
+                f"Previous due of ₹{format_inr(prev_b)} is completely finished/cleared, "
+                f"and the remaining ₹{format_inr(-new_b)} is now advance (jama) with the shop."
+            )
+        elif prev_b > 0 and new_b == 0:
+            due_cleared = prev_b
+            summary = f"Full due of ₹{format_inr(prev_b)} is cleared (khata settled, ₹0)."
+        elif prev_b > 0 and new_b > 0:
+            due_cleared = amt
+            summary = f"₹{format_inr(amt)} received; ₹{format_inr(new_b)} due still remains."
+        else:
+            summary = f"₹{format_inr(amt)} added as advance; total advance (jama) is ₹{format_inr(-new_b)}."
+    else:  # credit (udhar)
+        if prev_b < 0 and new_b <= 0:
+            summary = f"Covered from existing advance; ₹{format_inr(-new_b)} advance (jama) still remains."
+        elif prev_b < 0 and new_b > 0:
+            summary = (
+                f"Used ₹{format_inr(-prev_b)} existing advance (jama); "
+                f"remaining ₹{format_inr(new_b)} is now due (baaki)."
+            )
+        else:
+            summary = f"New balance due is ₹{format_inr(new_b)}."
+
+    return {
+        "due_cleared": due_cleared,
+        "advance_credit": advance_credit,
+        "transition_summary": summary,
+        **describe_balance(new_b),
+    }
+
+
 def build_live_tools() -> types.Tool:
     """Official google.genai Tool declarations for Vaani Live."""
     return types.Tool(
@@ -119,13 +195,35 @@ def build_live_tools() -> types.Tool:
             ),
             types.FunctionDeclaration(
                 name="list_dues",
-                description="List customers who currently owe udhar money, highest dues first, plus total outstanding.",
+                description="List ONLY customers who currently owe udhar money (balance > 0), highest dues first. Use list_customers when asked for ALL customers.",
                 parameters={
                     "type": "OBJECT",
                     "properties": {
-                        "limit": {"type": "INTEGER", "description": "Max customers to return (default 5)."},
+                        "limit": {"type": "INTEGER", "description": "Max customers to return (default 10)."},
                     },
                 },
+            ),
+            types.FunctionDeclaration(
+                name="list_customers",
+                description=(
+                    "List ALL customers in the shop (including settled ₹0 and advance-jama customers), "
+                    "or filter by 'all', 'due', 'settled', or 'advance'."
+                ),
+                parameters={
+                    "type": "OBJECT",
+                    "properties": {
+                        "filter": {
+                            "type": "STRING",
+                            "description": "One of 'all' (default), 'due', 'settled', 'advance'.",
+                        },
+                        "limit": {"type": "INTEGER", "description": "Max customers to return (default 50)."},
+                    },
+                },
+            ),
+            types.FunctionDeclaration(
+                name="get_today_summary",
+                description="Get today's business summary (hisaab): sales, orders, udhar given today, payments collected today, and total outstanding.",
+                parameters={"type": "OBJECT", "properties": {}},
             ),
             types.FunctionDeclaration(
                 name="send_reminder",
@@ -259,12 +357,17 @@ class LiveToolExecutor:
             enriched = []
             for m in matches[:5]:
                 bal = khata.get_balance(cur, m["id"])
+                bal_info = describe_balance(bal["balance"])
                 enriched.append({
                     "customer_id": m["id"],
                     "customer_name": m["name"],
                     "phone": m.get("phone") or "",
                     "balance": bal["balance"],
-                    "balance_inr": f"₹{format_inr(bal['balance'])}",
+                    "balance_status": bal_info["balance_status"],
+                    "balance_inr": bal_info["balance_inr"],
+                    "balance_label": bal_info["balance_label"],
+                    "advance_amount": bal_info["advance_amount"],
+                    "last_payment_at": bal.get("last_payment_at"),
                     "score": m.get("score", 1.0),
                 })
 
@@ -275,11 +378,12 @@ class LiveToolExecutor:
                     "candidates": enriched,
                     "message": (
                         "Multiple customers match. Ask the shopkeeper which one: "
-                        + ", ".join(f"{c['customer_name']} (₹{format_inr(c['balance'])})" for c in enriched)
+                        + ", ".join(f"{c['customer_name']} ({c['balance_label']})" for c in enriched)
                     ),
                 }
 
             best = enriched[0]
+            best["recent_entries"] = khata.get_ledger(cur, best["customer_id"])[:3]
             return {"found": True, "ambiguous": False, **best, "candidates": enriched}
         finally:
             conn.close()
@@ -310,11 +414,16 @@ class LiveToolExecutor:
                     "reason": f"Same {entry_type} of ₹{format_inr(amount)} was already recorded at {dup['created_at']}.",
                 })
 
-        # 2. Unusually large amount (absolute threshold or >3x customer's historical max)
-        if amount >= float(settings.LARGE_UDHAR_THRESHOLD):
+        # 2. Unusually large amount (strictly enforced on udhar/credit; payments only flagged at 4x threshold)
+        large_limit = (
+            float(settings.LARGE_UDHAR_THRESHOLD)
+            if entry_type == "credit"
+            else float(settings.LARGE_UDHAR_THRESHOLD) * 4.0
+        )
+        if amount >= large_limit:
             flags.append({
                 "code": "unusually_large_amount",
-                "reason": f"Amount ₹{format_inr(amount)} meets or exceeds the ₹{format_inr(settings.LARGE_UDHAR_THRESHOLD)} safety threshold.",
+                "reason": f"Amount ₹{format_inr(amount)} meets or exceeds the ₹{format_inr(large_limit)} safety threshold.",
             })
         elif customer_id and entry_type == "credit":
             cur.execute(
@@ -495,6 +604,7 @@ class LiveToolExecutor:
 
             proposal_id = (prev_pending.get("proposal_id") if prev_pending else None) or f"prop_{uuid.uuid4().hex[:8]}"
             wants_sig = (entry_type == "credit") and profile.wants_signature(cur, final_amount)
+            transition = explain_balance_transition(current_bal, new_bal, entry_type, final_amount)
 
             self.state.pending_tx = {
                 "proposal_id": proposal_id,
@@ -508,6 +618,7 @@ class LiveToolExecutor:
                 "note": note,
                 "current_balance": current_bal,
                 "new_balance": new_bal,
+                "transition": transition,
                 "is_new_customer": is_new,
                 "settle": action_type == "settle",
                 "flags": flags,
@@ -526,8 +637,14 @@ class LiveToolExecutor:
                 "amount": final_amount,
                 "amount_inr": f"₹{format_inr(final_amount)}",
                 "current_balance": current_bal,
+                "current_balance_label": describe_balance(current_bal)["balance_label"],
                 "new_balance": new_bal,
-                "new_balance_inr": f"₹{format_inr(new_bal)}",
+                "new_balance_inr": transition["balance_inr"],
+                "balance_status": transition["balance_status"],
+                "balance_label": transition["balance_label"],
+                "due_cleared": transition["due_cleared"],
+                "advance_credit": transition["advance_credit"],
+                "transition_summary": transition["transition_summary"],
                 "is_new_customer": is_new,
                 "flags": flags,
                 "needs_owner_approval": needs_approval,
@@ -535,7 +652,8 @@ class LiveToolExecutor:
                 "wants_voice_signature": wants_sig,
                 "human_involved": needs_approval,
                 "instruction": (
-                    "Read back the customer name, amount, and new balance clearly, and ask the shopkeeper to confirm. "
+                    f"Read back clearly: {resolved_name}, ₹{format_inr(final_amount)}. {transition['transition_summary']} "
+                    "Ask the shopkeeper to confirm. "
                     + (
                         "WARN the shopkeeper about the flag(s) and explain it needs owner approval on screen or explicit confirmation."
                         if needs_approval
@@ -630,6 +748,12 @@ class LiveToolExecutor:
             "entry_type": result_data.get("entry_type"),
         }
         was_flagged = bool(pending.get("needs_owner_approval"))
+        transition = pending.get("transition") or explain_balance_transition(
+            pending.get("current_balance", 0.0),
+            result_data.get("balance", 0.0),
+            pending.get("entry_type", "credit"),
+            pending.get("amount", 0.0),
+        )
         self.state.pending_tx = None
 
         sig_req = result_data.get("signature_request")
@@ -641,10 +765,15 @@ class LiveToolExecutor:
                 "owner_approved_flagged" if was_flagged else ("customer_voice_signature" if sig_req else None)
             ),
             "executed_result": result_data,
+            "balance_status": transition["balance_status"],
+            "balance_label": transition["balance_label"],
+            "due_cleared": transition["due_cleared"],
+            "advance_credit": transition["advance_credit"],
+            "transition_summary": transition["transition_summary"],
             "spoken_response": spoken_response,
             "signature_request": sig_req,
             "instruction": (
-                "Confirm the saved entry briefly. "
+                f"Confirm briefly: {transition['transition_summary']} "
                 + (
                     f"Then ask the customer {sig_req['first_name']} to record their voice confirmation phrase: '{sig_req['phrase']}'."
                     if sig_req
@@ -714,9 +843,9 @@ class LiveToolExecutor:
         except ValueError as e:
             return {"status": "blocked", "human_involved": True, "error": str(e)}
 
-    # ------------------------------------------------------------------ list_dues
+    # ------------------------------------------------------------------ list_dues & list_customers
     def _tool_list_dues(self, args: dict[str, Any]) -> dict[str, Any]:
-        limit = max(1, min(int(args.get("limit") or 5), 10))
+        limit = max(1, min(int(args.get("limit") or 10), 50))
         conn = get_db_connection()
         try:
             summary = khata.list_accounts(conn.cursor())
@@ -724,6 +853,7 @@ class LiveToolExecutor:
             return {
                 "status": "ok",
                 "human_involved": False,
+                "total_customers": len(summary["accounts"]),
                 "total_outstanding": summary["total_outstanding"],
                 "total_outstanding_inr": f"₹{format_inr(summary['total_outstanding'])}",
                 "customers_with_dues": summary["customers_with_dues"],
@@ -737,6 +867,84 @@ class LiveToolExecutor:
                     }
                     for a in due
                 ],
+            }
+        finally:
+            conn.close()
+
+    def _tool_list_customers(self, args: dict[str, Any]) -> dict[str, Any]:
+        filt = str(args.get("filter") or "all").strip().lower()
+        limit = max(1, min(int(args.get("limit") or 50), 100))
+        conn = get_db_connection()
+        try:
+            summary = khata.list_accounts(conn.cursor())
+            accounts = summary["accounts"]
+            due_count = sum(1 for a in accounts if a["balance"] > 0)
+            settled_count = sum(1 for a in accounts if a["balance"] == 0)
+            advance_count = sum(1 for a in accounts if a["balance"] < 0)
+            total_advance = sum(-a["balance"] for a in accounts if a["balance"] < 0)
+
+            if filt == "due":
+                filtered = [a for a in accounts if a["balance"] > 0]
+            elif filt == "settled":
+                filtered = [a for a in accounts if a["balance"] == 0]
+            elif filt == "advance":
+                filtered = [a for a in accounts if a["balance"] < 0]
+            else:
+                filtered = accounts
+
+            return {
+                "status": "ok",
+                "human_involved": False,
+                "filter": filt,
+                "total_customers": len(accounts),
+                "customers_with_dues": due_count,
+                "settled_customers": settled_count,
+                "advance_customers": advance_count,
+                "total_outstanding": summary["total_outstanding"],
+                "total_outstanding_inr": f"₹{format_inr(summary['total_outstanding'])}",
+                "total_advance": total_advance,
+                "customers": [
+                    {
+                        "customer_id": a["customer_id"],
+                        "customer_name": a["customer_name"],
+                        "phone": a["phone"],
+                        **describe_balance(a["balance"]),
+                    }
+                    for a in filtered[:limit]
+                ],
+            }
+        finally:
+            conn.close()
+
+    def _tool_get_today_summary(self, _args: dict[str, Any]) -> dict[str, Any]:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        try:
+            today = datetime.now().strftime("%Y-%m-%d")
+            cur.execute(
+                "SELECT COUNT(*), COALESCE(SUM(total_amount), 0) FROM orders WHERE created_at LIKE ? AND status != 'cancelled'",
+                (f"{today}%",),
+            )
+            orders_today, sales_today = cur.fetchone()
+            cur.execute(
+                "SELECT COALESCE(SUM(CASE WHEN entry_type='credit' THEN amount END), 0), "
+                "COALESCE(SUM(CASE WHEN entry_type='payment' THEN amount END), 0) "
+                "FROM ledger_entries WHERE created_at LIKE ?",
+                (f"{today}%",),
+            )
+            udhar_today, collected_today = cur.fetchone()
+            summary = khata.list_accounts(cur)
+            return {
+                "status": "ok",
+                "human_involved": False,
+                "date": today,
+                "orders_today": int(orders_today),
+                "sales_today": float(sales_today),
+                "udhar_given_today": float(udhar_today),
+                "collected_today": float(collected_today),
+                "total_outstanding": summary["total_outstanding"],
+                "customers_with_dues": summary["customers_with_dues"],
+                "total_customers": len(summary["accounts"]),
             }
         finally:
             conn.close()
