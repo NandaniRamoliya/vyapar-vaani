@@ -187,8 +187,16 @@ def test_list_dues_send_reminder_and_settle_balance():
 
         rem = exec_.execute("send_reminder", {"customer_name": "Rahul Sharma", "language": "gu-IN"})
         assert rem["status"] == "ready"
+        assert rem["sent"] is False
         assert "wa.me/" in rem["whatsapp_url"]
         assert rem["share_token"]
+
+        batch = exec_.execute("prepare_all_reminders", {"language": "en-IN"})
+        assert batch["status"] == "ready_for_one_tap"
+        assert batch["sent"] is False
+        assert batch["human_involved"] is True
+        assert batch["count"] == 3
+        assert len(batch["reminders"]) == 3
 
         settle = exec_.execute("settle_balance", {"customer_name": "Anjali Gupta"})
         assert settle["status"] == "pending_confirmation"

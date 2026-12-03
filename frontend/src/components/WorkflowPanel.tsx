@@ -17,7 +17,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { LanguageCode, LiveMetrics, LiveToolStep, PendingApproval, SignatureRequest } from '../types';
-import { LiveTranscriptItem, LiveWhatsAppAction } from '../hooks/useGeminiLive';
+import { LiveTranscriptItem, LiveWhatsAppAction, LiveWhatsAppBatch } from '../hooks/useGeminiLive';
 import { formatINR } from '../utils/whatsapp';
 import { LANGS } from '../utils/lang';
 import { api } from '../services/api';
@@ -28,12 +28,14 @@ interface Props {
   pendingApprovals: PendingApproval[];
   signatureRequest: SignatureRequest | null;
   whatsappAction: LiveWhatsAppAction | null;
+  whatsappBatch?: LiveWhatsAppBatch | null;
   lastLatencyMs: number | null;
   avgSessionLatencyMs: number | null;
   metrics: LiveMetrics | null;
   language: LanguageCode;
   onResolveApproval: (id: string, approved: boolean) => void;
   onDismissWhatsapp: () => void;
+  onDismissWhatsappBatch?: () => void;
   onSignatureDone: () => void;
   onSkipSignature: () => void;
   recorder: {
@@ -69,12 +71,14 @@ export const WorkflowPanel: React.FC<Props> = ({
   pendingApprovals,
   signatureRequest,
   whatsappAction,
+  whatsappBatch,
   lastLatencyMs,
   avgSessionLatencyMs,
   metrics,
   language,
   onResolveApproval,
   onDismissWhatsapp,
+  onDismissWhatsappBatch,
   onSignatureDone,
   onSkipSignature,
   recorder,
@@ -86,6 +90,7 @@ export const WorkflowPanel: React.FC<Props> = ({
   const [sigStatus, setSigStatus] = useState<'ask' | 'recording' | 'saving' | 'done' | 'error'>('ask');
   const [sigError, setSigError] = useState<string | null>(null);
   const [customCost, setCustomCost] = useState<string>('0.008');
+  const [sentIds, setSentIds] = useState<Record<string, boolean>>({});
 
   const toggleTab = (target: 'trace' | 'metrics') => {
     if (inspectorTab === target) {
@@ -348,12 +353,12 @@ export const WorkflowPanel: React.FC<Props> = ({
         </div>
       )}
 
-      {/* WhatsApp 1-tap reminder card */}
+      {/* WhatsApp 1-tap reminder card (single customer) */}
       {whatsappAction && (
         <div className="rounded-2xl border border-emerald-200 bg-white p-3.5 shadow-xs space-y-2">
           <div className="flex items-center justify-between">
             <p className="text-xs font-black text-slate-900">
-              WhatsApp Reminder · {whatsappAction.customer_name} ({formatINR(whatsappAction.balance)})
+              WhatsApp Reminder Ready · {whatsappAction.customer_name} ({formatINR(whatsappAction.balance)})
             </p>
             <button onClick={onDismissWhatsapp} className="text-slate-400 cursor-pointer" aria-label="Dismiss">
               <X className="w-4 h-4" />
@@ -365,13 +370,68 @@ export const WorkflowPanel: React.FC<Props> = ({
             </p>
           )}
           <a
-            href={whatsappAction.url}
+            href={whatsappAction.url || whatsappAction.whatsapp_url}
             target="_blank"
             rel="noreferrer"
+            onClick={() => {
+              if (whatsappAction.customer_id) {
+                api.markReminded(whatsappAction.customer_id);
+                setSentIds((prev) => ({ ...prev, [whatsappAction.customer_id!]: true }));
+              }
+            }}
             className="w-full h-10 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1.5"
           >
-            <MessageCircle className="w-4 h-4" /> Send on WhatsApp (1 tap)
+            <MessageCircle className="w-4 h-4" />{' '}
+            {whatsappAction.customer_id && sentIds[whatsappAction.customer_id] ? 'Opened WhatsApp ✓' : 'Send on WhatsApp (1 tap)'}
           </a>
+        </div>
+      )}
+
+      {/* WhatsApp 1-tap reminder batch ("Remind everyone") */}
+      {whatsappBatch && whatsappBatch.reminders.length > 0 && (
+        <div className="rounded-2xl border-2 border-emerald-300 bg-white p-3.5 shadow-xs space-y-2.5">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-xs font-black text-emerald-900 uppercase">
+                Remind Everyone ({whatsappBatch.reminders.length} customers · {formatINR(whatsappBatch.total_outstanding)})
+              </p>
+              <p className="text-[11px] text-slate-500">Not sent yet — tap Send on each customer to open WhatsApp.</p>
+            </div>
+            {onDismissWhatsappBatch && (
+              <button onClick={onDismissWhatsappBatch} className="text-slate-400 cursor-pointer" aria-label="Dismiss">
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+          <div className="divide-y divide-slate-100">
+            {whatsappBatch.reminders.map((r, idx) => {
+              const key = r.customer_id || `${r.customer_name}_${idx}`;
+              const isSent = !!sentIds[key];
+              return (
+                <div key={key} className="py-2 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-slate-900 truncate">{r.customer_name}</p>
+                    <p className="text-[11px] font-bold text-rose-600">{formatINR(r.balance)}</p>
+                  </div>
+                  <a
+                    href={r.whatsapp_url || r.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => {
+                      if (r.customer_id) api.markReminded(r.customer_id);
+                      setSentIds((prev) => ({ ...prev, [key]: true }));
+                    }}
+                    className={`shrink-0 h-9 px-3 rounded-xl text-xs font-bold flex items-center gap-1 ${
+                      isSent ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-emerald-600 text-white'
+                    }`}
+                  >
+                    {isSent ? <Check className="w-3.5 h-3.5" /> : <MessageCircle className="w-3.5 h-3.5" />}
+                    {isSent ? 'Opened' : 'Send'}
+                  </a>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 

@@ -1067,12 +1067,14 @@ export const VoiceAgent: React.FC<Props> = ({ language, onLanguageChange, onRefr
                 pendingApprovals={live.pendingApprovals}
                 signatureRequest={live.signatureRequest}
                 whatsappAction={live.whatsappAction}
+                whatsappBatch={live.whatsappBatch}
                 lastLatencyMs={live.lastLatencyMs}
                 avgSessionLatencyMs={live.avgSessionLatencyMs}
                 metrics={live.metrics}
                 language={language}
                 onResolveApproval={live.resolveApproval}
                 onDismissWhatsapp={() => live.setWhatsappAction(null)}
+                onDismissWhatsappBatch={() => live.setWhatsappBatch(null)}
                 onSignatureDone={() => {
                   live.setSignatureRequest(null);
                   onRefreshData?.();

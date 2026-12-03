@@ -23,7 +23,14 @@ export interface LiveWhatsAppAction {
   phone?: string;
   balance: number;
   url: string;
+  whatsapp_url?: string;
   message_preview?: string;
+}
+
+export interface LiveWhatsAppBatch {
+  count: number;
+  total_outstanding: number;
+  reminders: LiveWhatsAppAction[];
 }
 
 function buildWsUrl(token: string, lang: LanguageCode): string {
@@ -57,6 +64,7 @@ export function useGeminiLive(options: {
   const [pendingApprovals, setPendingApprovals] = useState<PendingApproval[]>([]);
   const [signatureRequest, setSignatureRequest] = useState<SignatureRequest | null>(null);
   const [whatsappAction, setWhatsappAction] = useState<LiveWhatsAppAction | null>(null);
+  const [whatsappBatch, setWhatsappBatch] = useState<LiveWhatsAppBatch | null>(null);
   const [lastLatencyMs, setLastLatencyMs] = useState<number | null>(null);
   const [latencies, setLatencies] = useState<number[]>([]);
   const [metrics, setMetrics] = useState<LiveMetrics | null>(null);
@@ -417,6 +425,13 @@ export function useGeminiLive(options: {
         case 'whatsapp_action':
           setWhatsappAction(msg);
           break;
+        case 'whatsapp_batch':
+          setWhatsappBatch({
+            count: msg.count || 0,
+            total_outstanding: msg.total_outstanding || 0,
+            reminders: msg.reminders || [],
+          });
+          break;
         case 'turn_complete':
           refreshMetricsAndApprovals();
           break;
@@ -493,6 +508,8 @@ export function useGeminiLive(options: {
     setSignatureRequest,
     whatsappAction,
     setWhatsappAction,
+    whatsappBatch,
+    setWhatsappBatch,
     lastLatencyMs,
     avgSessionLatencyMs,
     metrics,

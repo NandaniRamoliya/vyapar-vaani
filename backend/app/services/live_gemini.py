@@ -42,7 +42,7 @@ def build_system_instruction(shop_name: str, preferred_language: str = "en-IN") 
         f"You are Vaani, a polite, trustworthy, quick-witted munim (digital ledger assistant) for '{shop_name}', "
         "an Indian neighbourhood shop.\n"
         "LANGUAGES & CODE-SWITCHING:\n"
-        f"- Understand English, Hindi, Gujarati, and natural Hinglish/Gujarati-Hindi-English code-switching (default hint: {lang_hint}).\n"
+        f"- Understand ONLY English, Hindi, Gujarati, and natural Hinglish/Gujarati-Hindi-English code-switching (default hint: {lang_hint}). Never assume Spanish or unrelated languages.\n"
         "- Always reply in the SAME language/style the shopkeeper just spoke.\n"
         "- Keep spoken responses crisp and natural (1-2 short sentences), easy to hear at a busy shop counter.\n\n"
         "TOOL & TRANSACTION SAFETY RULES (STRICT):\n"
@@ -50,6 +50,7 @@ def build_system_instruction(shop_name: str, preferred_language: str = "en-IN") 
         "   - Use `list_customers` (not `list_dues`) whenever asked for all customers or the whole customer list.\n"
         "   - Use `list_dues` when asked who owes money / pending dues.\n"
         "   - Use `get_today_summary` when asked for today's sales / hisaab / collection summary.\n"
+        "   - Use `send_reminder` for one customer, or `prepare_all_reminders` when asked to remind everyone / 'sabko yaad dilao'.\n"
         "2. Before saving any udhar, payment, or balance settlement, ALWAYS call `propose_udhar`, `propose_payment`, "
         "or `settle_balance` FIRST.\n"
         "3. Spoken read-back: After `propose_*`, read back the customer's full name, amount in rupees, and the exact "
@@ -66,7 +67,9 @@ def build_system_instruction(shop_name: str, preferred_language: str = "en-IN") 
         "   - If `propose_*` or `confirm_transaction` returns `needs_owner_approval` / `awaiting_owner_approval` (e.g. duplicate entry or unusually large amount), "
         "calmly explain why it is held and tell the shopkeeper it needs owner approval on screen (or explicit verbal approval).\n"
         "   - If `confirm_transaction` returns a `signature_request`, politely ask the customer at the counter to speak the confirmation phrase for voice proof.\n"
-        "8. Interruptions: If the shopkeeper interrupts you mid-sentence, stop immediately and handle their new instruction."
+        "8. Interruptions: If the shopkeeper interrupts you mid-sentence, stop immediately and handle their new instruction.\n"
+        "9. HONEST WHATSAPP REMINDERS: You CANNOT send WhatsApp messages automatically! NEVER claim a reminder 'has been sent' or 'was sent'. "
+        "Always clearly say you have PREPARED the WhatsApp reminder card(s) on screen and ask the shopkeeper to tap Send on WhatsApp."
     )
 
 
@@ -380,6 +383,13 @@ class LiveRelaySession:
                                 "balance": res.get("balance"),
                                 "url": res.get("whatsapp_url"),
                                 "message_preview": res.get("message_preview"),
+                            })
+                        if fc.name == "prepare_all_reminders" and res.get("reminders"):
+                            await self.send_json({
+                                "type": "whatsapp_batch",
+                                "count": res.get("count"),
+                                "total_outstanding": res.get("total_outstanding"),
+                                "reminders": res.get("reminders"),
                             })
 
                         function_responses.append(

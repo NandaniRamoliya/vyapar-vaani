@@ -227,7 +227,10 @@ def build_live_tools() -> types.Tool:
             ),
             types.FunctionDeclaration(
                 name="send_reminder",
-                description="Prepare a polite WhatsApp payment reminder link with exact balance and khata URL for a customer.",
+                description=(
+                    "Prepare a polite 1-tap WhatsApp payment reminder card on screen for ONE customer. "
+                    "Does NOT auto-send; the shopkeeper taps Send on screen."
+                ),
                 parameters={
                     "type": "OBJECT",
                     "properties": {
@@ -235,6 +238,19 @@ def build_live_tools() -> types.Tool:
                         "language": {"type": "STRING", "description": "Preferred message language: en-IN, hi-IN, or gu-IN."},
                     },
                     "required": ["customer_name"],
+                },
+            ),
+            types.FunctionDeclaration(
+                name="prepare_all_reminders",
+                description=(
+                    "Prepare 1-tap WhatsApp payment reminder cards on screen for ALL customers who owe money "
+                    "(when user says 'remind everyone', 'sabko yaad dilao', 'badhane yaad apavo'). Does NOT auto-send."
+                ),
+                parameters={
+                    "type": "OBJECT",
+                    "properties": {
+                        "language": {"type": "STRING", "description": "Preferred message language: en-IN, hi-IN, or gu-IN."},
+                    },
                 },
             ),
             types.FunctionDeclaration(
@@ -949,7 +965,43 @@ class LiveToolExecutor:
         finally:
             conn.close()
 
-    # ------------------------------------------------------------------ send_reminder
+    # ------------------------------------------------------------------ send_reminder & prepare_all_reminders
+    def _build_whatsapp_reminder(
+        self,
+        customer_id: str,
+        customer_name: str,
+        phone: str,
+        balance: float,
+        lang: str,
+    ) -> dict[str, Any]:
+        digits = "".join(ch for ch in (phone or "") if ch.isdigit())
+        if len(digits) == 10:
+            digits = f"91{digits}"
+        if digits == "919800000000":
+            digits = ""
+
+        token = platform.share_link_token(self.state.shop_id, customer_id) if self.state.shop_id else None
+        amt_str = f"₹{format_inr(balance)}"
+        first = customer_name.split()[0]
+        if "gu" in lang:
+            msg = f"નમસ્તે {first} જી 🙏\n{self.state.shop_name} તરફથી યાદ અપાવીએ છીએ: તમારા ખાતામાં {amt_str} બાકી છે."
+        elif "hi" in lang:
+            msg = f"नमस्ते {first} जी 🙏\n{self.state.shop_name} की ओर से याद दिला रहे हैं: आपके खाते में {amt_str} बाकी है।"
+        else:
+            msg = f"Namaste {first} ji 🙏\nGentle reminder from {self.state.shop_name}: your pending khata balance is {amt_str}."
+
+        wa_url = f"https://wa.me/{digits}?text={quote(msg)}" if len(digits) >= 11 else f"https://wa.me/?text={quote(msg)}"
+        return {
+            "customer_id": customer_id,
+            "customer_name": customer_name,
+            "phone": phone or "",
+            "balance": float(balance),
+            "balance_inr": amt_str,
+            "share_token": token,
+            "whatsapp_url": wa_url,
+            "message_preview": msg,
+        }
+
     def _tool_send_reminder(self, args: dict[str, Any]) -> dict[str, Any]:
         query = str(args.get("customer_name") or "").strip()
         lang = str(args.get("language") or "en-IN")
@@ -978,35 +1030,58 @@ class LiveToolExecutor:
                     "balance": bal,
                 }
 
-            phone = cust.get("phone") or ""
-            digits = "".join(ch for ch in phone if ch.isdigit())
-            if len(digits) == 10:
-                digits = f"91{digits}"
-            if digits == "919800000000":
-                digits = ""
-
-            token = platform.share_link_token(self.state.shop_id, cust["id"]) if self.state.shop_id else None
-            amt_str = f"₹{format_inr(bal)}"
-            if "gu" in lang:
-                msg = f"નમસ્તે {cust['name'].split()[0]} જી 🙏\n{self.state.shop_name} તરફથી યાદ અપાવીએ છીએ: તમારા ખાતામાં {amt_str} બાકી છે."
-            elif "hi" in lang:
-                msg = f"नमस्ते {cust['name'].split()[0]} जी 🙏\n{self.state.shop_name} की ओर से याद दिला रहे हैं: आपके खाते में {amt_str} बाकी है।"
-            else:
-                msg = f"Namaste {cust['name'].split()[0]} ji 🙏\nGentle reminder from {self.state.shop_name}: your pending khata balance is {amt_str}."
-
-            wa_url = f"https://wa.me/{digits}?text={quote(msg)}" if len(digits) >= 11 else f"https://wa.me/?text={quote(msg)}"
+            payload = self._build_whatsapp_reminder(cust["id"], cust["name"], cust.get("phone") or "", bal, lang)
             return {
                 "status": "ready",
+                "sent": False,
                 "human_involved": True,  # WhatsApp send requires 1 tap from the shopkeeper
                 "human_reason": "whatsapp_one_tap",
-                "customer_id": cust["id"],
-                "customer_name": cust["name"],
-                "phone": phone,
-                "balance": bal,
-                "balance_inr": amt_str,
-                "share_token": token,
-                "whatsapp_url": wa_url,
-                "message_preview": msg,
+                **payload,
+                "instruction": (
+                    f"CRITICAL: Nothing has been sent yet! Do NOT say the reminder was sent. "
+                    f"Say: 'I have prepared the WhatsApp reminder card for {cust['name']} ({payload['balance_inr']}) on your screen — please tap Send on WhatsApp to send it.'"
+                ),
+            }
+        finally:
+            conn.close()
+
+    def _tool_prepare_all_reminders(self, args: dict[str, Any]) -> dict[str, Any]:
+        lang = str(args.get("language") or "en-IN")
+        conn = get_db_connection()
+        try:
+            summary = khata.list_accounts(conn.cursor())
+            due = [a for a in summary["accounts"] if a["balance"] > 0]
+            if not due:
+                return {
+                    "status": "nothing_due",
+                    "sent": False,
+                    "human_involved": False,
+                    "count": 0,
+                    "reminders": [],
+                    "message": "No customers have a pending balance right now.",
+                }
+            reminders = [
+                self._build_whatsapp_reminder(
+                    a["customer_id"], a["customer_name"], a.get("phone") or "", a["balance"], lang
+                )
+                for a in due
+            ]
+            names = ", ".join(f"{r['customer_name']} ({r['balance_inr']})" for r in reminders[:5])
+            total_inr = f"₹{format_inr(summary['total_outstanding'])}"
+            return {
+                "status": "ready_for_one_tap",
+                "sent": False,
+                "human_involved": True,
+                "human_reason": "whatsapp_one_tap",
+                "count": len(reminders),
+                "total_outstanding": summary["total_outstanding"],
+                "total_outstanding_inr": total_inr,
+                "reminders": reminders,
+                "instruction": (
+                    f"CRITICAL: Nothing has been sent yet! WhatsApp does NOT auto-send. "
+                    f"NEVER say 'reminders have been sent'. Instead say: "
+                    f"'I have prepared {len(reminders)} WhatsApp reminder cards on your screen totaling {total_inr} ({names}). Please tap Send on each one to send via WhatsApp.'"
+                ),
             }
         finally:
             conn.close()
