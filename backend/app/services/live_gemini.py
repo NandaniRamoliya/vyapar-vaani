@@ -51,6 +51,7 @@ def build_system_instruction(shop_name: str, preferred_language: str = "en-IN") 
         "   - Use `list_dues` when asked who owes money / pending dues.\n"
         "   - Use `get_today_summary` when asked for today's sales / hisaab / collection summary.\n"
         "   - Use `send_reminder` for one customer, or `prepare_all_reminders` when asked to remind everyone / 'sabko yaad dilao'.\n"
+        "   - Use `get_shop_settings` and `update_shop_settings` when asked about or asked to set up the shop's UPI ID (for Pay-by-UPI links) or customer voice-proof threshold (e.g. 'set up UPI', 'meri UPI ID set karo'). If they haven't given the UPI ID yet, ask for it (e.g. shopname@okaxis) or let them know they can also enter it in Settings -> Getting paid.\n"
         "2. Before saving any udhar, payment, or balance settlement, ALWAYS call `propose_udhar`, `propose_payment`, "
         "or `settle_balance` FIRST.\n"
         "3. Spoken read-back: After `propose_*`, read back the customer's full name, amount in rupees, and the exact "
@@ -390,6 +391,15 @@ class LiveRelaySession:
                                 "count": res.get("count"),
                                 "total_outstanding": res.get("total_outstanding"),
                                 "reminders": res.get("reminders"),
+                            })
+                        if fc.name in ("get_shop_settings", "update_shop_settings") and res.get("status") in ("ok", "saved", "invalid"):
+                            await self.send_json({
+                                "type": "shop_settings_action",
+                                "status": res.get("status"),
+                                "upi_id": res.get("upi_id") or "",
+                                "has_upi": bool(res.get("has_upi")),
+                                "signature_mode": res.get("signature_mode") or "above",
+                                "signature_min": res.get("signature_min") if res.get("signature_min") is not None else 1000,
                             })
 
                         function_responses.append(

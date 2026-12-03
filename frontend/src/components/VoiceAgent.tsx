@@ -52,6 +52,7 @@ interface Props {
   onRefreshData?: () => void;
   onOpenKhata?: () => void;
   onOpenCollect?: () => void;
+  onOpenSettings?: () => void;
 }
 
 type SigStatus = 'ask' | 'recording' | 'saving' | 'done' | 'skipped' | 'error';
@@ -117,7 +118,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let msgSeq = 0;
 const newId = () => `m${Date.now()}_${msgSeq++}`;
 
-export const VoiceAgent: React.FC<Props> = ({ language, onLanguageChange, onRefreshData, onOpenKhata, onOpenCollect }) => {
+export const VoiceAgent: React.FC<Props> = ({ language, onLanguageChange, onRefreshData, onOpenKhata, onOpenCollect, onOpenSettings }) => {
   const L = LANGS[language];
   // Conversation survives reloads: the last messages, Vaani's memory and which cards were answered
   const saved = useState(() => loadChat())[0];
@@ -1068,6 +1069,7 @@ export const VoiceAgent: React.FC<Props> = ({ language, onLanguageChange, onRefr
                 signatureRequest={live.signatureRequest}
                 whatsappAction={live.whatsappAction}
                 whatsappBatch={live.whatsappBatch}
+                shopSettingsCard={live.shopSettingsCard}
                 lastLatencyMs={live.lastLatencyMs}
                 avgSessionLatencyMs={live.avgSessionLatencyMs}
                 metrics={live.metrics}
@@ -1075,6 +1077,8 @@ export const VoiceAgent: React.FC<Props> = ({ language, onLanguageChange, onRefr
                 onResolveApproval={live.resolveApproval}
                 onDismissWhatsapp={() => live.setWhatsappAction(null)}
                 onDismissWhatsappBatch={() => live.setWhatsappBatch(null)}
+                onDismissShopSettings={() => live.setShopSettingsCard(null)}
+                onOpenSettings={onOpenSettings}
                 onSignatureDone={() => {
                   live.setSignatureRequest(null);
                   onRefreshData?.();

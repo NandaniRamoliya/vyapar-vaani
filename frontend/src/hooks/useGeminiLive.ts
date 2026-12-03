@@ -33,6 +33,14 @@ export interface LiveWhatsAppBatch {
   reminders: LiveWhatsAppAction[];
 }
 
+export interface LiveShopSettingsCard {
+  status: string;
+  upi_id: string;
+  has_upi: boolean;
+  signature_mode: string;
+  signature_min: number;
+}
+
 function buildWsUrl(token: string, lang: LanguageCode): string {
   const base = getServer();
   const origin = base || window.location.origin;
@@ -65,6 +73,7 @@ export function useGeminiLive(options: {
   const [signatureRequest, setSignatureRequest] = useState<SignatureRequest | null>(null);
   const [whatsappAction, setWhatsappAction] = useState<LiveWhatsAppAction | null>(null);
   const [whatsappBatch, setWhatsappBatch] = useState<LiveWhatsAppBatch | null>(null);
+  const [shopSettingsCard, setShopSettingsCard] = useState<LiveShopSettingsCard | null>(null);
   const [lastLatencyMs, setLastLatencyMs] = useState<number | null>(null);
   const [latencies, setLatencies] = useState<number[]>([]);
   const [metrics, setMetrics] = useState<LiveMetrics | null>(null);
@@ -432,6 +441,15 @@ export function useGeminiLive(options: {
             reminders: msg.reminders || [],
           });
           break;
+        case 'shop_settings_action':
+          setShopSettingsCard({
+            status: msg.status || 'ok',
+            upi_id: msg.upi_id || '',
+            has_upi: Boolean(msg.has_upi),
+            signature_mode: msg.signature_mode || 'above',
+            signature_min: msg.signature_min ?? 1000,
+          });
+          break;
         case 'turn_complete':
           refreshMetricsAndApprovals();
           onDoneRef.current?.();
@@ -511,6 +529,8 @@ export function useGeminiLive(options: {
     setWhatsappAction,
     whatsappBatch,
     setWhatsappBatch,
+    shopSettingsCard,
+    setShopSettingsCard,
     lastLatencyMs,
     avgSessionLatencyMs,
     metrics,

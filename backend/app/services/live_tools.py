@@ -258,6 +258,30 @@ def build_live_tools() -> types.Tool:
                 },
             ),
             types.FunctionDeclaration(
+                name="get_shop_settings",
+                description=(
+                    "Get the shop's current 'Getting paid' settings in VyaparVaani: UPI ID (used for customer 'Pay by UPI' links) "
+                    "and customer voice-signature rule (always / above amount / never)."
+                ),
+                parameters={"type": "OBJECT", "properties": {}},
+            ),
+            types.FunctionDeclaration(
+                name="update_shop_settings",
+                description=(
+                    "Save the shop's UPI ID (e.g. 'shopname@okaxis') and/or customer voice-proof settings "
+                    "(signature_mode: 'always', 'above', or 'never'; signature_min: amount threshold in INR). "
+                    "Convert spoken 'at' to '@' and 'dot' to '.' in UPI IDs."
+                ),
+                parameters={
+                    "type": "OBJECT",
+                    "properties": {
+                        "upi_id": {"type": "STRING", "description": "Shop UPI ID, e.g. 'nandani@okaxis'."},
+                        "signature_mode": {"type": "STRING", "description": "When to ask customer voice proof: 'always', 'above', or 'never'."},
+                        "signature_min": {"type": "NUMBER", "description": "Minimum udhar amount in INR when signature_mode is 'above'."},
+                    },
+                },
+            ),
+            types.FunctionDeclaration(
                 name="settle_balance",
                 description=(
                     "Stage a full balance settlement payment for a customer (e.g. 'pura hisaab clear kar diya') "
@@ -1088,6 +1112,73 @@ class LiveToolExecutor:
                     f"NEVER say 'reminders have been sent'. Instead say: "
                     f"'I have prepared {len(reminders)} WhatsApp reminder cards on your screen totaling {total_inr} ({names}). Please tap Send on each one to send via WhatsApp.'"
                 ),
+            }
+        finally:
+            conn.close()
+
+    # ------------------------------------------------------------------ shop settings (UPI ID & voice proof)
+    @staticmethod
+    def _normalize_spoken_upi(raw: str) -> str:
+        s = (raw or "").strip().lower()
+        s = s.replace(" at the rate ", "@").replace(" at ", "@").replace(" dot ", ".")
+        return "".join(s.split())
+
+    def _tool_get_shop_settings(self, _args: dict[str, Any]) -> dict[str, Any]:
+        conn = get_db_connection()
+        try:
+            prof = profile.get_profile(conn.cursor())
+            has_upi = bool(prof.get("upi_id"))
+            return {
+                "status": "ok",
+                "human_involved": False,
+                "has_upi": has_upi,
+                **prof,
+                "instruction": (
+                    "Tell the shopkeeper their current UPI ID and voice-proof rule. "
+                    + (
+                        "Ask if they want to change it."
+                        if has_upi
+                        else "No UPI ID is saved yet. Ask them to share their UPI ID (e.g. shopname@okaxis) so you can save it, or remind them they can also type it in Settings -> Getting paid."
+                    )
+                ),
+            }
+        finally:
+            conn.close()
+
+    def _tool_update_shop_settings(self, args: dict[str, Any]) -> dict[str, Any]:
+        raw_upi = args.get("upi_id")
+        upi = self._normalize_spoken_upi(str(raw_upi)) if raw_upi is not None else None
+        sig_mode = args.get("signature_mode")
+        sig_min = args.get("signature_min")
+        if upi is None and sig_mode is None and sig_min is None:
+            return {
+                "status": "clarify",
+                "human_involved": False,
+                "message": "Ask what UPI ID or voice-proof setting the shopkeeper wants to save.",
+            }
+
+        conn = get_db_connection()
+        try:
+            saved = profile.save_profile(
+                conn.cursor(),
+                upi_id=upi if upi is not None else None,
+                signature_mode=sig_mode if sig_mode else None,
+                signature_min=float(sig_min) if sig_min is not None else None,
+            )
+            conn.commit()
+            return {
+                "status": "saved",
+                "human_involved": False,
+                "has_upi": bool(saved.get("upi_id")),
+                **saved,
+                "instruction": "Confirm the saved VyaparVaani Settings -> Getting paid details briefly in the shopkeeper's language.",
+            }
+        except ValueError as e:
+            return {
+                "status": "invalid",
+                "human_involved": False,
+                "error": str(e),
+                "message": f"{e}. Ask the shopkeeper to say or type the exact UPI ID (example: shopname@okaxis), or open Settings -> Getting paid.",
             }
         finally:
             conn.close()

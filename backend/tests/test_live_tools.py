@@ -415,3 +415,29 @@ def test_overpayment_clears_due_and_creates_advance_and_udhar_uses_advance():
         assert u_prop["advance_credit"] == 3500.0
         assert "existing advance" in u_prop["transition_summary"]
 
+
+def test_shop_settings_upi_and_voice_proof_tools():
+    with shop_context(DEMO_SHOP):
+        exec_ = LiveToolExecutor(LiveSessionState(shop_id=DEMO_SHOP, shop_name="Nandani Textiles"))
+
+        cur = exec_.execute("get_shop_settings", {})
+        assert cur["status"] == "ok"
+        assert cur["has_upi"] is False
+
+        # Invalid UPI rejected cleanly
+        bad = exec_.execute("update_shop_settings", {"upi_id": "not-a-upi"})
+        assert bad["status"] == "invalid"
+
+        # Spoken "nandani at okaxis" normalized and saved + signature threshold updated
+        ok = exec_.execute(
+            "update_shop_settings",
+            {"upi_id": "nandani at okaxis", "signature_mode": "above", "signature_min": 2000},
+        )
+        assert ok["status"] == "saved"
+        assert ok["upi_id"] == "nandani@okaxis"
+        assert ok["signature_min"] == 2000.0
+
+        after = exec_.execute("get_shop_settings", {})
+        assert after["has_upi"] is True
+        assert after["upi_id"] == "nandani@okaxis"
+

@@ -13,11 +13,12 @@ import {
   ShieldCheck,
   Square,
   UserCheck,
+  Wallet,
   X,
   Zap,
 } from 'lucide-react';
 import { LanguageCode, LiveMetrics, LiveToolStep, PendingApproval, SignatureRequest } from '../types';
-import { LiveTranscriptItem, LiveWhatsAppAction, LiveWhatsAppBatch } from '../hooks/useGeminiLive';
+import { LiveShopSettingsCard, LiveTranscriptItem, LiveWhatsAppAction, LiveWhatsAppBatch } from '../hooks/useGeminiLive';
 import { formatINR } from '../utils/whatsapp';
 import { LANGS } from '../utils/lang';
 import { api } from '../services/api';
@@ -29,6 +30,7 @@ interface Props {
   signatureRequest: SignatureRequest | null;
   whatsappAction: LiveWhatsAppAction | null;
   whatsappBatch?: LiveWhatsAppBatch | null;
+  shopSettingsCard?: LiveShopSettingsCard | null;
   lastLatencyMs: number | null;
   avgSessionLatencyMs: number | null;
   metrics: LiveMetrics | null;
@@ -36,6 +38,8 @@ interface Props {
   onResolveApproval: (id: string, approved: boolean) => void;
   onDismissWhatsapp: () => void;
   onDismissWhatsappBatch?: () => void;
+  onDismissShopSettings?: () => void;
+  onOpenSettings?: () => void;
   onSignatureDone: () => void;
   onSkipSignature: () => void;
   recorder: {
@@ -72,6 +76,7 @@ export const WorkflowPanel: React.FC<Props> = ({
   signatureRequest,
   whatsappAction,
   whatsappBatch,
+  shopSettingsCard,
   lastLatencyMs,
   avgSessionLatencyMs,
   metrics,
@@ -79,6 +84,8 @@ export const WorkflowPanel: React.FC<Props> = ({
   onResolveApproval,
   onDismissWhatsapp,
   onDismissWhatsappBatch,
+  onDismissShopSettings,
+  onOpenSettings,
   onSignatureDone,
   onSkipSignature,
   recorder,
@@ -432,6 +439,48 @@ export const WorkflowPanel: React.FC<Props> = ({
               );
             })}
           </div>
+        </div>
+      )}
+
+      {/* Getting paid / UPI & Voice Proof Settings Card */}
+      {shopSettingsCard && (
+        <div className="rounded-2xl border border-indigo-200 bg-white p-3.5 shadow-xs space-y-2">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-black text-slate-900 flex items-center gap-1.5">
+              <Wallet className="w-4 h-4 text-emerald-600" /> Getting paid &amp; Voice proof
+            </p>
+            {onDismissShopSettings && (
+              <button onClick={onDismissShopSettings} className="text-slate-400 cursor-pointer" aria-label="Dismiss">
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+          <div className="text-xs text-slate-700 space-y-0.5">
+            <p>
+              <b>UPI ID:</b>{' '}
+              {shopSettingsCard.upi_id ? (
+                <span className="font-mono font-bold text-emerald-700">{shopSettingsCard.upi_id}</span>
+              ) : (
+                <span className="text-amber-700 font-semibold">Not set yet (speak it or type in Settings)</span>
+              )}
+            </p>
+            <p>
+              <b>Voice proof:</b>{' '}
+              {shopSettingsCard.signature_mode === 'always'
+                ? 'Always ask'
+                : shopSettingsCard.signature_mode === 'never'
+                  ? 'Off'
+                  : `Above ${formatINR(shopSettingsCard.signature_min)}`}
+            </p>
+          </div>
+          {onOpenSettings && (
+            <button
+              onClick={onOpenSettings}
+              className="w-full h-9 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer"
+            >
+              Open Settings → Getting paid
+            </button>
+          )}
         </div>
       )}
 

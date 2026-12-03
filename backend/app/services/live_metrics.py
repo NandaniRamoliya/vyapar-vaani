@@ -55,6 +55,8 @@ def _infer_voice_intent(tool_calls: list[dict[str, Any]]) -> str:
         "send_reminder": "send_reminder",
         "prepare_all_reminders": "collect_all",
         "undo_last": "undo_last",
+        "get_shop_settings": "shop_settings",
+        "update_shop_settings": "shop_settings",
     }
     return mapping.get(last, "live_voice")
 
