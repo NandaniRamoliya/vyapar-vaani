@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>VyaparVaani — Build with Google Gemini (PS 02)</title>
+<style>
+  @page { size: 338.67mm 190.5mm; margin: 0; }
+  :root {
+    --ink: #0f172a; --muted: #475569; --soft: #64748b; --line: #e2e8f0;
+    --brand: #4f46e5; --brand2: #7c3aed; --good: #059669; --bad: #e11d48; --warn: #d97706; --paper: #ffffff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Plus Jakarta Sans", "Noto Sans", "Noto Sans Devanagari", "Noto Sans Gujarati", system-ui, sans-serif; color: var(--ink); background: #e2e8f0; }
+  .slide {
+    width: 338.67mm; height: 190.5mm; background: var(--paper); position: relative; overflow: hidden;
+    padding: 14mm 18mm 12mm; display: flex; flex-direction: column; page-break-after: always; margin: 0 auto 8mm;
+  }
+  @media print { body { background: none; } .slide { margin: 0; } }
+  .kicker { font-size: 10.5pt; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--brand); }
+  h1 { font-size: 42pt; line-height: 1.05; letter-spacing: -.02em; }
+  h2 { font-size: 23pt; line-height: 1.15; letter-spacing: -.01em; margin: 2.5mm 0 5.5mm; }
+  h3 { font-size: 13pt; margin-bottom: 2mm; }
+  p, li { font-size: 11.5pt; line-height: 1.45; color: var(--muted); }
+  b, strong { color: var(--ink); }
+  ul { padding-left: 5.5mm; }
+  li { margin-bottom: 1.4mm; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6mm; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5mm; }
+  .card { border: 1px solid var(--line); border-radius: 4.5mm; padding: 5mm 6mm; background: #fff; }
+  .card.brand { border-color: #c7d2fe; background: #eef2ff; }
+  .card.good { border-color: #a7f3d0; background: #ecfdf5; }
+  .card.bad { border-color: #fecdd3; background: #fff1f2; }
+  .card.warn { border-color: #fde68a; background: #fffbeb; }
+  .quote { font-size: 15.5pt; font-weight: 700; color: var(--ink); line-height: 1.38; }
+  .foot { margin-top: auto; display: flex; justify-content: space-between; font-size: 9.5pt; color: var(--soft); padding-top: 4mm; }
+  .num { font-size: 26pt; font-weight: 800; color: var(--brand); line-height: 1.05; margin-bottom: 1.5mm; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10pt; background: #f1f5f9; padding: 0.4mm 1.6mm; border-radius: 1.5mm; color: var(--ink); }
+  table { width: 100%; border-collapse: collapse; font-size: 10.5pt; }
+  th { text-align: left; font-size: 9pt; text-transform: uppercase; letter-spacing: .06em; color: var(--soft); padding: 2mm 3mm; border-bottom: 2px solid var(--line); }
+  td { padding: 2.2mm 3mm; border-bottom: 1px solid var(--line); color: var(--muted); vertical-align: top; line-height: 1.38; }
+  td:first-child { color: var(--ink); font-weight: 700; }
+  .cover { background: linear-gradient(135deg, #1e1b4b 0%, #4338ca 48%, #6d28d9 82%, #9333ea 100%); color: #fff; justify-content: center; }
+  .cover p, .cover b { color: #e0e7ff; }
+  .cover h1 { color: #fff; font-size: 48pt; }
+  .pill { display: inline-block; padding: 1.5mm 4mm; border-radius: 99px; background: rgba(255,255,255,.16); color: #fff; font-size: 10.5pt; font-weight: 700; margin-right: 2mm; margin-top: 2mm; }
+  .flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3.5mm; }
+  .step { border-radius: 4mm; background: #f8fafc; border: 1px solid var(--line); padding: 3.8mm; }
+  .step .n { font-weight: 800; color: var(--brand); font-size: 9.5pt; margin-bottom: 1mm; }
+  .step p { font-size: 10.2pt; line-height: 1.38; }
+  .step .say { color: var(--ink); font-weight: 700; margin-bottom: 1mm; }
+</style>
+</head>
+<body>
+
+<!-- 1. COVER -->
+<section class="slide cover">
+  <p class="kicker" style="color:#c7d2fe">Hack2skill · Build with Google Gemini · PS 02: Voice-Driven Agentic Workflow Automation</p>
+  <h1 style="margin:5mm 0 4mm">VyaparVaani</h1>
+  <p class="quote" style="color:#fff;font-size:22pt;max-width:265mm">Native audio-to-audio munim for Indian shopkeepers: record udhar, handle corrections &amp; exceptions, collect via WhatsApp + UPI.</p>
+  <p style="margin-top:6mm;font-size:13pt;max-width:255mm">Powered by <b>Gemini Live API (native audio)</b> with 10 backend ledger tools, spoken read-back &amp; barge-in interruption, human-in-the-loop approvals, tamper-evident customer voice proof, and a zero-key Classic fallback.</p>
+  <div style="margin-top:7mm">
+    <span class="pill">Gemini Live Native Audio</span>
+    <span class="pill">Gujarati · Hindi · English · Code-Switched</span>
+    <span class="pill">Nandani Ramoliya · Surat</span>
+  </div>
+</section>
+
+<!-- 2. PROBLEM & MARKET -->
+<section class="slide">
+  <p class="kicker">1 · Problem &amp; Business Impact</p>
+  <h2>Shopkeepers give credit (udhar) to keep buyers—collecting it is where money gets stuck.</h2>
+  <div class="grid3" style="margin-bottom:6mm">
+    <div class="card brand"><p class="num">6.3 crore</p><p><b>MSMEs in India</b> (Ministry of MSME). Most are counter-run micro businesses where hands are busy.</p></div>
+    <div class="card good"><p class="num">1 crore+</p><p><b>Kirana &amp; neighbourhood stores</b> running on daily informal credit (udhar) across India.</p></div>
+    <div class="card"><p class="num">58 crore+</p><p><b>Hindi &amp; Gujarati speakers</b> (Census 2011) who naturally speak mixed regional code-switched phrases.</p></div>
+  </div>
+  <div class="grid2">
+    <div class="card bad">
+      <h3>Why traditional apps &amp; STT pipelines fail at the counter</h3>
+      <ul>
+        <li><b>Typing forms don't fit</b> noisy counters when serving 3 buyers at once.</li>
+        <li><b>Chained STT → LLM → TTS adds lag</b> and breaks when shopkeepers interrupt or correct themselves mid-sentence (<i>"500... nahi, 5000!"</i>).</li>
+        <li><b>Disputes &amp; awkwardness:</b> forgotten notebook entries cause <i>"maine kab liya?"</i> arguments and delayed recovery.</li>
+      </ul>
+    </div>
+    <div class="card good">
+      <h3>What VyaparVaani automates end-to-end</h3>
+      <ul>
+        <li><b>Hands-free voice bookkeeping:</b> record udhar, payments, advances (<i>jama</i>), and full settlements in ~6 seconds vs ~45 seconds manual.</li>
+        <li><b>Polite collection:</b> 1-tap WhatsApp reminders with private customer khata link + <span class="mono">upi://pay</span> deep link.</li>
+        <li><b>Dispute-proof:</b> optional SHA-256 hash-chained customer voice signature for large udhar.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Sources: Ministry of MSME, IOSR-JBM, IJAR (2017), AMAR (2025), Census 2011</span><span>2</span></div>
+</section>
+
+<!-- 3. GEMINI LIVE ARCHITECTURE -->
+<section class="slide">
+  <p class="kicker">2 · Gemini Live Native Audio Architecture</p>
+  <h2>True speech-to-speech streaming over WebSockets — no STT → LLM → TTS chain.</h2>
+  <div class="flow" style="margin-bottom:6mm">
+    <div class="step"><p class="n">1 · CAPTURE</p><p class="say">Browser AudioWorklet</p><p>Captures mic &amp; downsamples to <b>16 kHz Int16 PCM</b> with RMS VAD markers (HTTPS/PWA ready).</p></div>
+    <div class="step"><p class="n">2 · PROXY</p><p class="say">FastAPI <span class="mono">/ws/live</span></p><p>Authenticates shopkeeper token, binds per-shop SQLite <span class="mono">ContextVar</span>. API key stays strictly server-side.</p></div>
+    <div class="step"><p class="n">3 · NATIVE AUDIO</p><p class="say">Gemini Live API</p><p><span class="mono">google-genai</span> (<span class="mono">gemini-3.8-live</span>) streams bidirectional audio, transcripts, barge-in &amp; tool calls.</p></div>
+    <div class="step"><p class="n">4 · TOOLS &amp; GUARD</p><p class="say">10 FastAPI Tools</p><p>Reuses <span class="mono">khata</span>, <span class="mono">indic</span>, <span class="mono">BusinessService</span>. Enforces read-back, flags duplicates &amp; large udhar.</p></div>
+    <div class="step"><p class="n">5 · STREAM BACK</p><p class="say">24 kHz PCM + Trace</p><p>Gapless 24 kHz playback (clears instantly on <span class="mono">interrupted</span>) + live latency &amp; tool trace UI.</p></div>
+  </div>
+  <div class="grid2">
+    <div class="card brand">
+      <h3>Resilience: Live + Zero-Key Classic Fallback</h3>
+      <p>A 1-tap toggle switches between <b>Talk to Vaani (Live)</b> and the deterministic <b>Classic Fallback</b> (Web Speech API + rule-based Indic parser) if offline or without an API key.</p>
+    </div>
+    <div class="card">
+      <h3>Multi-Tenant Isolation by Design</h3>
+      <p>Each shop's customers, ledger, approvals, and voice signatures live in its own SQLite file (<span class="mono">data/shops/&lt;id&gt;.db</span>). Platform admins see aggregated counts &amp; telemetry only.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Backend: Python 3.12 · FastAPI · google-genai | Frontend: React 19 · TypeScript · Tailwind</span><span>3</span></div>
+</section>
+
+<!-- 4. AGENTIC WORKFLOW & SAFETY -->
+<section class="slide">
+  <p class="kicker">3 · Agentic Workflow, Exceptions &amp; Human-in-the-Loop</p>
+  <h2>Money writes never happen silently: propose → guardrails → read-back → confirm.</h2>
+  <div class="grid3" style="margin-bottom:5mm">
+    <div class="card">
+      <h3>10 Declared Tools</h3>
+      <ul style="font-size:10.5pt">
+        <li><span class="mono">find_customer</span> (EN/HI/GU phonetic)</li>
+        <li><span class="mono">propose_udhar</span> / <span class="mono">propose_payment</span></li>
+        <li><span class="mono">settle_balance</span> / <span class="mono">confirm_transaction</span></li>
+        <li><span class="mono">undo_last</span> (blocks signed entries)</li>
+        <li><span class="mono">list_dues</span> / <span class="mono">list_customers</span></li>
+        <li><span class="mono">get_today_summary</span> / <span class="mono">send_reminder</span></li>
+      </ul>
+    </div>
+    <div class="card warn">
+      <h3>Exceptions &amp; Corrections</h3>
+      <ul style="font-size:10.5pt">
+        <li><b>Spoken correction:</b> <i>"500... nahi, 800"</i> amends the staged proposal — never double-writes.</li>
+        <li><b>Ambiguous names:</b> two Rahuls → asks <i>Rahul Sharma</i> vs <i>Rahul Patel</i>.</li>
+        <li><b>Noisy / unclear audio:</b> low confidence holds entry and asks to repeat.</li>
+        <li><b>Overpayment / advance:</b> ₹5k due + ₹10k paid explains ₹5k cleared + ₹5k <i>jama</i>.</li>
+      </ul>
+    </div>
+    <div class="card good">
+      <h3>Human-in-the-Loop Gates</h3>
+      <ul style="font-size:10.5pt">
+        <li><b>Duplicate window (120s) &amp; Large udhar (≥ ₹5,000):</b> held in <span class="mono">pending_approvals</span> until owner taps <b>Approve &amp; Save</b> or explicitly confirms.</li>
+        <li><b>Customer Voice Proof:</b> large udhar prompts customer to speak confirmation, sealed with SHA-256 hash chain.</li>
+        <li><b>WhatsApp 1-Tap:</b> owner reviews prefilled reminder before sending.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card brand">
+    <h3>Shopkeeper-First UX + Judge-Ready Trace</h3>
+    <p>Shopkeepers see clean conversational bubbles, balance cards, and approval prompts. A compact top bar displays live <b>Response Latency (ms)</b> and expands into <b>Trace</b> (every tool call + <span class="mono">Human</span> badge) and <b>Metrics</b> on tap.</p>
+  </div>
+  <div class="foot"><span>Safe staging prevents hallucinations or accidental double-entries in noisy shop environments</span><span>4</span></div>
+</section>
+
+<!-- 5. MEASURABLE VALUE & TELEMETRY -->
+<section class="slide">
+  <p class="kicker">4 · Measurable Value, Metrics &amp; Quality</p>
+  <h2>Live per-turn telemetry: latency, automation rate, time saved &amp; cost per transaction.</h2>
+  <div class="grid4" style="margin-bottom:6mm">
+    <div class="card brand"><p class="num">~6s vs 45s</p><p><b>Time saved per entry</b> tracked automatically in <span class="mono">/api/live/metrics</span>.</p></div>
+    <div class="card good"><p class="num">3 Languages</p><p><b>Gujarati, Hindi, English</b> + mixed Hinglish/Gujlish in one stream.</p></div>
+    <div class="card"><p class="num">~$0.008</p><p><b>Est. cost per transaction</b> (~₹0.68), configurable &amp; computed from token metadata.</p></div>
+    <div class="card"><p class="num">169 Tests</p><p><b>Pytest suite passing</b> (157 core + 12 Live tool, safety &amp; mocked WS tests).</p></div>
+  </div>
+  <table>
+    <tr><th style="width:24%">Metric / Guardrail</th><th style="width:38%">How VyaparVaani Measures / Enforces It</th><th>Where Visible</th></tr>
+    <tr><td>Per-turn response latency</td><td>Timestamp delta from client speech-end (<span class="mono">speech_end</span>) to first 24 kHz audio chunk</td><td>Live header bar, Metrics tab, Admin console</td></tr>
+    <tr><td>Automation rate (%)</td><td>Completed transactions without human escalation ÷ total completed transactions</td><td><span class="mono">/api/live/metrics</span> &amp; <span class="mono">/#/admin</span></td></tr>
+    <tr><td>Errors avoided</td><td>Blocked ambiguous names, duplicate entries, low-confidence noise, signed-entry delete protection</td><td>Trace tab (<span class="mono">Human</span> &amp; status badges)</td></tr>
+    <tr><td>Deployment &amp; CI</td><td>GitHub Actions CI (backend pytest, Vite build, Docker build); 1-container deploy</td><td><span class="mono">.github/workflows/ci.yml</span> &amp; <span class="mono">Dockerfile</span></td></tr>
+  </table>
+  <div class="foot"><span>Honest note: Live metrics use Gemini usage_metadata tokens when returned, or configurable baseline cost assumptions</span><span>5</span></div>
+</section>
+
+<!-- 6. HONEST LIMITATIONS & ROADMAP -->
+<section class="slide">
+  <p class="kicker">5 · Honest Engineering &amp; Roadmap</p>
+  <h2>Built for real shops today; transparent about what needs the next step.</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Honest Limitations Today</h3>
+      <ul>
+        <li><b>WhatsApp reminders need 1 tap each</b> via <span class="mono">wa.me</span> (auto-sending needs paid WhatsApp Business API).</li>
+        <li><b>UPI payments aren't auto-reconciled:</b> shopkeeper records payment received unless a payment gateway webhook is added.</li>
+        <li><b>Live mode requires internet, HTTPS/localhost</b> for mic <span class="mono">AudioWorklet</span>, and a server-side <span class="mono">GEMINI_API_KEY</span> (Classic Fallback works offline/zero-key).</li>
+        <li><b>Voice proof is dispute evidence,</b> not a claim of legal enforceability.</li>
+      </ul>
+    </div>
+    <div class="card good">
+      <h3>Next Milestones (Pilot → Scale)</h3>
+      <ul>
+        <li><b>Google Cloud Run deployment</b> of the single Docker image with persistent storage &amp; regional low-latency endpoints.</li>
+        <li><b>Field pilot in Surat textile &amp; kirana markets:</b> measure real shop recovery rate and background noise error rates.</li>
+        <li><b>UPI Soundbox / Payment webhook integration</b> so incoming customer payments auto-settle khata entries.</li>
+        <li><b>Expand Indic coverage</b> (Marathi, Tamil, Telugu) using Gemini Live native multilingual capabilities.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>VyaparVaani · https://github.com/NandaniRamoliya/vyapar-vaani · PS 02 Build with Google Gemini</span><span>6</span></div>
+</section>
+
+</body>
+</html>

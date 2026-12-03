@@ -76,3 +76,15 @@ SQLite: platform.db (shops, users, sessions) + shops/<shop_id>.db (one file per 
 | `hooks/useVoice.ts`, `hooks/useRecorder.ts` | Speech recognition/synthesis, voice-signature recording |
 | `services/auth.ts`, `services/api.ts`, `services/admin.ts` | Session, server address, API calls |
 | `utils/i18n.ts`, `utils/lang.ts` | All UI text in en/hi/gu; voice-screen strings |
+| `hooks/useGeminiLive.ts`, `public/pcm-processor.js` | AudioWorklet 16 kHz PCM capture, 24 kHz PCM playback, barge-in, `/ws/live` client |
+| `components/WorkflowPanel.tsx` | Live transcript, tool trace, human-approval cards, voice-proof trigger, latency & cost metrics |
+
+## Gemini Live Native Audio Layer
+
+When `GEMINI_API_KEY` is configured on the server, the Vaani screen defaults to **Live** mode (with **Fallback** always one tap away):
+
+1. Browser `AudioWorklet` (`pcm-processor.js`) downsamples mic input to 16 kHz Int16 mono PCM and streams binary frames to `WS /ws/live?token=...`.
+2. `app/routers/live.py` authenticates the shopkeeper's Bearer token, binds `shop_context(shop_id)` so SQLite-per-shop isolation holds across all tool calls, and starts `LiveRelaySession` (`app/services/live_gemini.py`).
+3. `LiveRelaySession` opens a bidirectional session via `google-genai` (`client.aio.live.connect`) using native audio (`response_modalities=[AUDIO]`, `input_audio_transcription`, `output_audio_transcription`) and 8 declared tools (`app/services/live_tools.py`): `find_customer`, `propose_udhar`, `propose_payment`, `confirm_transaction`, `undo_last`, `list_dues`, `send_reminder`, `settle_balance`.
+4. Mutations follow `propose -> guardrail checks -> spoken read-back -> confirm -> write`, supporting spoken amendments (`propose_*` updates the pending proposal) and holding flagged entries (ambiguous names, low-confidence noise, duplicates within `DUPLICATE_WINDOW_SECONDS`, or amounts ≥ `LARGE_UDHAR_THRESHOLD`) in `pending_approvals` for human review.
+5. Per-turn latency (speech-end to first 24 kHz audio byte), tool trace, human involvement, language, and estimated cost are logged per shop into `live_metrics` and surfaced in both the Workflow Panel and `/#/admin`.

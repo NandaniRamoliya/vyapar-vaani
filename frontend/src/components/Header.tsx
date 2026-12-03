@@ -9,6 +9,7 @@ interface HeaderProps {
   language: LanguageCode;
   onLanguageChange: (lang: LanguageCode) => void;
   onOpenVoice: () => void;
+  liveConfigured?: boolean;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -16,6 +17,7 @@ export const Header: React.FC<HeaderProps> = ({
   language,
   onLanguageChange,
   onOpenVoice,
+  liveConfigured = false,
 }) => {
   const tr = useT(language);
   const key = ({ voice_os: 'voice', overview: 'today' } as Record<string, string>)[currentTab] || currentTab;
@@ -36,7 +38,7 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="flex items-center gap-2 md:gap-3 shrink-0">
         <div className="hidden lg:flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-          <span>No keys · your data stays with you</span>
+          <span>{liveConfigured ? 'Gemini Live · per-shop isolated DB' : 'No keys · your data stays with you'}</span>
         </div>
 
         <div className="flex rounded-xl bg-slate-100 p-0.5" role="group" aria-label="Language">
