@@ -185,6 +185,10 @@ def build_live_tools() -> types.Tool:
                             "type": "BOOLEAN",
                             "description": "Set true only when the shop owner explicitly confirms a flagged/large/duplicate entry.",
                         },
+                        "language": {
+                            "type": "STRING",
+                            "description": "Language the shopkeeper is speaking: 'hi-IN', 'gu-IN', or 'en-IN'.",
+                        },
                     },
                 },
             ),
@@ -278,6 +282,7 @@ class LiveSessionState:
 
     shop_id: Optional[str] = None
     shop_name: str = "VyaparVaani"
+    language: str = "en-IN"
     pending_tx: Optional[dict[str, Any]] = None
     last_committed: Optional[dict[str, Any]] = None
     turn_tool_calls: list[dict[str, Any]] = field(default_factory=list)
@@ -732,7 +737,7 @@ class LiveToolExecutor:
                 ),
             }
 
-        language = str(args.get("language") or "en-IN")
+        language = str(args.get("language") or self.state.language or "en-IN")
         result_data, spoken_response = BusinessService.execute_confirmed_action(
             pending["intent"],
             {
@@ -789,6 +794,7 @@ class LiveToolExecutor:
             "spoken_response": spoken_response,
             "signature_request": sig_req,
             "instruction": (
+                f"MIRROR THE SHOPKEEPER'S LANGUAGE (Hindi/Hinglish -> Hindi, Gujarati -> Gujarati, English -> English; NEVER switch to English if they spoke Hindi/Gujarati). "
                 f"Confirm briefly: {transition['transition_summary']} "
                 + (
                     f"Then ask the customer {sig_req['first_name']} to record their voice confirmation phrase: '{sig_req['phrase']}'."

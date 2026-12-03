@@ -89,6 +89,10 @@ function ShopApp({ language, setLanguage }: { language: LanguageCode; setLanguag
 
   const openVoice = () => setCurrentTab('voice_os');
   const [collectOpen, setCollectOpen] = useState(false);
+  const [liveConfigured, setLiveConfigured] = useState(false);
+  useEffect(() => {
+    api.getLiveStatus().then((s) => setLiveConfigured(!!s.configured)).catch(() => {});
+  }, []);
   const openCollect = () => setCollectOpen(true);
   const lateReminders = reminders.filter((r) => r.status === 'pending' && r.due_at && new Date(r.due_at) < new Date()).length;
   const isVoice = currentTab === 'voice_os';
@@ -101,7 +105,7 @@ function ShopApp({ language, setLanguage }: { language: LanguageCode; setLanguag
 
       <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
         <div className={isVoice ? 'hidden md:block' : ''}>
-          <Header currentTab={currentTab} language={language} onLanguageChange={setLanguage} onOpenVoice={openVoice} />
+          <Header currentTab={currentTab} language={language} onLanguageChange={setLanguage} onOpenVoice={openVoice} liveConfigured={liveConfigured} />
         </div>
 
         {/* The voice agent manages its own scroll area; the back-office tabs scroll as pages */}

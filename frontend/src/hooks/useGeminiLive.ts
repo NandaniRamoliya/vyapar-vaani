@@ -434,6 +434,7 @@ export function useGeminiLive(options: {
           break;
         case 'turn_complete':
           refreshMetricsAndApprovals();
+          onDoneRef.current?.();
           break;
         case 'error':
           setError(msg.message || 'Live session error');

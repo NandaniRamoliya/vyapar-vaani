@@ -361,10 +361,12 @@ def test_websocket_live_auth_and_mocked_relay(monkeypatch):
             assert "turn_complete" in types_seen
             assert "interrupted" in types_seen
 
-    # Verify turn was persisted into shop_nandani's live_metrics
+    # Verify turn was persisted into shop_nandani's live_metrics AND voice_interactions (Conversation log)
     sc = shop_client()
     m = sc.get("/api/live/metrics").json()["data"]
     assert m["total_turns"] >= 1
+    hist = sc.get("/api/voice/history").json()["data"]
+    assert any(h["transcript"] == "Kiska baaki hai?" for h in hist)
 
 
 def test_list_customers_all_and_today_summary():

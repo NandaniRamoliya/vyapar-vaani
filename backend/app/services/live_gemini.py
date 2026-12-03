@@ -43,7 +43,7 @@ def build_system_instruction(shop_name: str, preferred_language: str = "en-IN") 
         "an Indian neighbourhood shop.\n"
         "LANGUAGES & CODE-SWITCHING:\n"
         f"- Understand ONLY English, Hindi, Gujarati, and natural Hinglish/Gujarati-Hindi-English code-switching (default hint: {lang_hint}). Never assume Spanish or unrelated languages.\n"
-        "- Always reply in the SAME language/style the shopkeeper just spoke.\n"
+        "- MIRROR LANGUAGE STRICTLY: Always reply in the SAME language the shopkeeper spoke in this turn or conversation (e.g. if they spoke Hindi/Hinglish like 'Rahul ke kitne paise...' or 'जी हाँ', you MUST reply in Hindi/Hinglish — NEVER switch to English just because a tool result contains English text).\n"
         "- Keep spoken responses crisp and natural (1-2 short sentences), easy to hear at a busy shop counter.\n\n"
         "TOOL & TRANSACTION SAFETY RULES (STRICT):\n"
         "1. NEVER guess or invent customer names, balances, or amounts. Always call the provided tools.\n"
@@ -416,8 +416,14 @@ class LiveRelaySession:
                 if sc.input_transcription and sc.input_transcription.text:
                     txt = sc.input_transcription.text
                     self._user_transcript_parts.append(txt)
-                    if getattr(sc.input_transcription, "language_code", None):
-                        self._detected_language = sc.input_transcription.language_code
+                    lang_code = getattr(sc.input_transcription, "language_code", None)
+                    if lang_code and any(lang_code.startswith(p) for p in ("en", "hi", "gu")):
+                        self._detected_language = lang_code
+                    elif any("\u0900" <= ch <= "\u097f" for ch in txt):
+                        self._detected_language = "hi-IN"
+                    elif any("\u0a80" <= ch <= "\u0aff" for ch in txt):
+                        self._detected_language = "gu-IN"
+                    self.state.language = self._detected_language
                     await self.send_json({
                         "type": "input_transcript",
                         "text": txt,

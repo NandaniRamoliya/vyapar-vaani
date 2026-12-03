@@ -33,6 +33,32 @@ def estimate_turn_cost_usd(
     return round(base if has_transaction else base * 0.25, 6)
 
 
+def _infer_voice_intent(tool_calls: list[dict[str, Any]]) -> str:
+    """Map Gemini Live tool calls to standard VyaparVaani intent labels for Conversation Log."""
+    names = [tc.get("name") for tc in (tool_calls or []) if tc.get("name")]
+    if not names:
+        return "live_voice"
+    last = names[-1]
+    if last == "confirm_transaction":
+        res = (tool_calls[-1].get("result") or {}).get("executed_result") or {}
+        if res.get("entry_type") == "payment":
+            return "record_payment"
+        return "add_udhar"
+    mapping = {
+        "propose_udhar": "add_udhar",
+        "propose_payment": "record_payment",
+        "settle_balance": "record_payment",
+        "find_customer": "check_balance",
+        "list_dues": "list_dues",
+        "list_customers": "list_dues",
+        "get_today_summary": "show_business_summary",
+        "send_reminder": "send_reminder",
+        "prepare_all_reminders": "collect_all",
+        "undo_last": "undo_last",
+    }
+    return mapping.get(last, "live_voice")
+
+
 def record_live_turn(
     session_id: str,
     turn_id: str,
@@ -51,6 +77,7 @@ def record_live_turn(
     row_id = f"lmet_{uuid.uuid4().hex[:10]}"
     has_tx = outcome in ("completed", "executed", "pending_approval", "undone")
     cost_usd = estimate_turn_cost_usd(input_tokens, output_tokens, has_transaction=has_tx)
+    now = _now_str()
 
     conn = get_db_connection()
     try:
@@ -75,9 +102,40 @@ def record_live_turn(
                 int(input_tokens or 0),
                 int(output_tokens or 0),
                 cost_usd,
-                _now_str(),
+                now,
             ),
         )
+
+        # Also log into voice_interactions so Conversation Log and Dashboard reflect Live turns
+        if (user_transcript or "").strip() or (agent_transcript or "").strip():
+            intent = _infer_voice_intent(tool_calls)
+            exec_status = (
+                "executed"
+                if outcome in ("completed", "executed", "undone")
+                else ("pending_confirmation" if outcome == "pending_approval" else "info")
+            )
+            extracted = {
+                "source": "gemini_live",
+                "latency_ms": round(float(latency_ms), 1) if latency_ms is not None else None,
+                "tools": [tc.get("name") for tc in (tool_calls or []) if tc.get("name")],
+            }
+            conn.execute(
+                "INSERT INTO voice_interactions "
+                "(id, transcript, detected_intent, language, extracted_data, confirmation_required, confirmation_prompt, spoken_response, execution_status, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    f"vliv_{uuid.uuid4().hex[:10]}",
+                    (user_transcript or "(Live audio)")[:500],
+                    intent,
+                    language or "en-IN",
+                    json.dumps(extracted),
+                    0,
+                    "",
+                    (agent_transcript or "")[:500],
+                    exec_status,
+                    now,
+                ),
+            )
         conn.commit()
     finally:
         conn.close()
